@@ -1,7 +1,7 @@
 // ============================================================================
 // three_sipp_en_soc.sv — "3-SIPP-EN" (bridge): a SmartNIC / packet-plane RV32IM SoC.
 //
-// 3-SIPP-EN is the AstraV family's NETWORKING class. Unlike the earlier baseline
+// 3-SIPP-EN is the OR5 family's NETWORKING class. Unlike the earlier baseline
 // (which reused gandiva_core plus an MMIO packet peripheral), this SoC now
 // instantiates the DISTINCT three_sipp_en_core — a from-scratch 3-stage RV32IM pipeline
 // whose EXECUTE datapath natively runs packet-processing instructions:

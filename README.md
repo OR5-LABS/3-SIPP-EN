@@ -171,7 +171,7 @@ Negative control: corrupted `rv32ui/add` test is reliably flagged with `[ISA] FA
 │   ├── three_sipp_en_core.sv            3-stage pipeline, packet engine (PEXT, CKSUM, MATCH)
 │   └── three_sipp_en_soc.sv             minimal SoC top (IMEM, DRAM, tohost)
 ├── shared/
-│   └── gandiva/rtl/            hardened stateless leaf cells (ALU, MulDiv, RegFile, RVC, Branch)
+│   └── three_sipp_esr/rtl/            hardened stateless leaf cells (ALU, MulDiv, RegFile, RVC, Branch)
 ├── tb/                         testbenches (tb_three_sipp_en, tb_three_sipp_en_debug, tb_three_sipp_en_isa, tb_three_sipp_en_rvfi)
 ├── coremark/                   CoreMark bare-metal port + run scripts
 ├── dhrystone/                  Dhrystone 2.1 bare-metal port + run scripts
