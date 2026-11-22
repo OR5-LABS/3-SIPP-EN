@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 source tests/verdict.sh
 
 VERILATOR="${VERILATOR:-verilator --binary --timing --timescale 1ns/1ps -Wno-fatal -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC -Wno-MULTIDRIVEN -Wno-TIMESCALEMOD -Wno-PINMISSING -Wno-UNSIGNED}"
-G=shared/gandiva/rtl
+G=shared/three_sipp_esr/rtl
 R=rtl
 
 TCP=$(find_gcc) || { echo "ERROR: no RISC-V GCC found (set RISCV_TC)"; exit 1; }
