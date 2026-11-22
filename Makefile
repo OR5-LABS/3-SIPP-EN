@@ -1,0 +1,45 @@
+# ============================================================================
+# 3-SIPP-EN Top-Level Makefile (matching 3-SIPP-ES structure)
+# ============================================================================
+
+SHELL := /usr/bin/env bash
+PYTHON ?= python3
+
+.PHONY: all sim debug rvfi isa test bench clean help
+
+all: sim
+
+sim:
+	./build.sh
+
+debug:
+	./run_debug.sh
+
+rvfi:
+	./run_rvfi.sh
+
+isa:
+	./run_isa.sh
+
+test:
+	./run_tests.sh
+
+bench:
+	cd coremark && ./run_coremark.sh
+	cd dhrystone && ./run_dhrystone.sh
+
+clean:
+	rm -rf sim build/test-logs build/isa programs/build \
+	       coremark/src/*.elf coremark/src/*.bin coremark/src/*.hex coremark/src/*.log \
+	       dhrystone/src/*.elf dhrystone/src/*.bin dhrystone/src/*.hex dhrystone/src/*.log
+
+help:
+	@echo "3-SIPP-EN Build System"
+	@echo "Targets:"
+	@echo "  make sim        - Run baseline SmartNIC smoke test in Verilator"
+	@echo "  make debug      - Run direct Debug-Module check (positive + negative)"
+	@echo "  make rvfi       - Run RISC-V Formal Interface check (positive + negative)"
+	@echo "  make isa        - Run official RISC-V ISA test suites (rv32ui, rv32um, rv32ua, rv32uc)"
+	@echo "  make test       - Run regression test runner against tests/expected.txt"
+	@echo "  make bench      - Run CoreMark and Dhrystone 2.1 benchmarks"
+	@echo "  make clean      - Remove build and simulation artifacts"

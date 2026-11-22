@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# run_isa.sh — build & run the OFFICIAL riscv-tests ISA suites on Setu.
+# ============================================================================
+# run_isa.sh — build & run the OFFICIAL riscv-tests ISA suites on Setu (Verilator).
 #
 # Suites: rv32ui and rv32um (the RV32IM base this core claims), plus rv32ua and
 # rv32uc, because setu_core also decodes and executes the RV32 'A' (LR/SC/AMO)
@@ -19,12 +20,20 @@
 # this script exit non-zero.
 #
 # Usage: ./run_isa.sh [suite ...]        (default: rv32ui rv32um rv32ua rv32uc)
+# ============================================================================
 set -uo pipefail
 cd "$(dirname "$0")"
-IVL="${IVERILOG:-iverilog}"; VVP="${VVP:-vvp}"
+
+source tests/verdict.sh
+
+VERILATOR="${VERILATOR:-verilator --binary --timing --timescale 1ns/1ps -Wno-fatal -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC -Wno-MULTIDRIVEN -Wno-TIMESCALEMOD -Wno-PINMISSING -Wno-UNSIGNED}"
 G=shared/gandiva/rtl
-TC="${RISCV_TC:-$(dirname "$(command -v riscv-none-elf-gcc || echo /opt/riscv/bin/riscv-none-elf-gcc)")}"
-GCC="$TC/riscv-none-elf-gcc"; OBJCOPY="$TC/riscv-none-elf-objcopy"
+R=rtl
+
+TCP=$(find_gcc) || { echo "ERROR: no RISC-V GCC found (set RISCV_TC)"; exit 1; }
+GCC="${GCC:-$TCP-gcc}"
+OBJCOPY="${OBJCOPY:-$TCP-objcopy}"
+
 CMP=third_party/compliance; ENV=$CMP/env
 SUITES="${*:-rv32ui rv32um rv32ua rv32uc}"
 OUT=build/isa
@@ -53,13 +62,15 @@ declare -A SKIP=(
   [rv32mi/zicntr]="$CSR_REASON"
 )
 
-echo "== Building the ISA harness (setu_soc + setu_core + tb_setu_isa) =="
-rm -f sim/tb_setu_isa
-"$IVL" -g2012 -I "$G" -I rtl -o sim/tb_setu_isa \
-  "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-  "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" "$G/gandiva_branch.sv" \
-  rtl/setu_core.sv rtl/setu_soc.sv tb/tb_setu_isa.sv 2>&1 | grep -viE "sorry|warning" || true
-[ -x sim/tb_setu_isa ] || { echo "isa: iverilog did not produce sim/tb_setu_isa"; exit 1; }
+CELLS=(
+  "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv"
+  "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" "$G/gandiva_branch.sv"
+)
+
+echo "== Building the ISA harness (setu_soc + setu_core + tb_setu_isa) with Verilator =="
+$VERILATOR -I"$G" -I"$R" --top tb_setu_isa --Mdir sim/v_tb_setu_isa -o ../tb_setu_isa \
+  "${CELLS[@]}" "$R/setu_core.sv" "$R/setu_soc.sv" tb/tb_setu_isa.sv > sim/build_isa.log 2>&1 \
+  || { tail -20 sim/build_isa.log; echo "isa: Verilator compilation failed"; exit 1; }
 
 # build_one <src> <tag> <march> -> $OUT/<tag>.hex
 build_one() {
@@ -89,7 +100,7 @@ for d in $SUITES rv32mi; do
       printf "  %-20s FAIL [build error, see %s]\n" "$d/$t" "$OUT/$d-$t.cc.log"
       fail=$((fail+1)); failed="$failed $d/$t"; continue
     fi
-    "$VVP" sim/tb_setu_isa +IMEM="$(pwd)/$OUT/$d-$t.hex" > "$OUT/$d-$t.sim.log" 2>&1
+    ./sim/tb_setu_isa +IMEM="$(pwd)/$OUT/$d-$t.hex" > "$OUT/$d-$t.sim.log" 2>&1
     verdict=$(grep -m1 '\[ISA\]' "$OUT/$d-$t.sim.log")
     if grep -q '\[ISA\] PASS' "$OUT/$d-$t.sim.log"; then
       printf "  %-20s PASS\n" "$d/$t"; pass=$((pass+1))
@@ -116,7 +127,7 @@ else
   printf '#include "riscv_test.h"\n#undef RVTEST_RV64U\n#define RVTEST_RV64U RVTEST_RV32U\n#include "neg_add_body.S"\n' \
     > "$OUT/neg_add.S"
   if build_one "$OUT/neg_add.S" neg_add rv32im_zicsr; then
-    "$VVP" sim/tb_setu_isa +IMEM="$(pwd)/$OUT/neg_add.hex" > "$OUT/neg_add.sim.log" 2>&1
+    ./sim/tb_setu_isa +IMEM="$(pwd)/$OUT/neg_add.hex" > "$OUT/neg_add.sim.log" 2>&1
     grep -q '\[ISA\] FAIL riscv-tests test 2' "$OUT/neg_add.sim.log" && neg_ok=1
   fi
 fi
