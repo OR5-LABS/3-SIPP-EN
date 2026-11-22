@@ -1,5 +1,5 @@
-// tb_setu.sv — smoke testbench for the Setu SmartNIC / packet-engine SoC.
-//   vvp sim/tb_setu +IMEM=programs/build/setu_smoke.hex
+// tb_setu.sv — testbench for the Setu SmartNIC / packet-engine SoC.
+//   sim/tb_setu +IMEM=programs/build/setu_smoke.hex
 // tohost == 1 -> PASS, else FAIL.
 `timescale 1ns/1ps
 module tb_setu;
@@ -14,14 +14,35 @@ module tb_setu;
     .retire_rd_we(rwe), .retire_rd(rrd), .retire_rd_val(rval)
   );
 
-  string imem_file; integer i;
+  string imem_file, dmem_file;
+  integer i;
+  integer maxcyc = 20000000;
+
   initial begin
     if (!$value$plusargs("IMEM=%s", imem_file)) begin $display("FATAL: no +IMEM"); $finish; end
+    void'($value$plusargs("MAXCYC=%d", maxcyc));
+    void'($value$plusargs("MAXCYCLES=%d", maxcyc));
     for (i = 0; i < 8192; i = i + 1) begin dut.imem[i] = 32'h0000_0013; dut.dram[i] = 32'h0; end
     $display("[TB] Loading IMEM from: %s", imem_file);
     $readmemh(imem_file, dut.imem);
+    if ($value$plusargs("DMEM=%s", dmem_file)) begin
+      $display("[TB] Loading DRAM from: %s", dmem_file);
+      $readmemh(dmem_file, dut.dram);
+    end
     rst = 1'b1; repeat (4) @(posedge clk); rst = 1'b0;
     $display("[TB] Reset released");
+  end
+
+  // Console output: capture UART writes at 0x1000_0000
+  always @(posedge clk) begin
+    if (!rst && dut.dmem_we && dut.dmem_addr == 32'h1000_0000) begin
+      $write("%c", dut.dmem_wdata[7:0]);
+    end
+  end
+
+  // Cycle counter mirror at top of DRAM (0x8000_7FFC) for cycle-accurate benchmarking
+  always @(posedge clk) begin
+    dut.dram[8191] <= cycle;
   end
 
   integer cycle = 0;
@@ -32,6 +53,9 @@ module tb_setu;
       if (tohost == 32'd1) $display("[TB] PASS"); else $display("[TB] FAIL (code %0d)", tohost);
       $finish;
     end
-    if (cycle > 20000) begin $display("[TB] TIMEOUT"); $finish; end
+    if (cycle > maxcyc) begin
+      $display("[TB] TIMEOUT at cycle %0d (maxcyc=%0d)", cycle, maxcyc);
+      $finish;
+    end
   end
 endmodule
