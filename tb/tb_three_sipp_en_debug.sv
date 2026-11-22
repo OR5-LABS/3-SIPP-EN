@@ -1,15 +1,15 @@
 // ============================================================================
-// tb_setu_debug.sv — self-checking RISC-V Debug-Module testbench for the
-// DISTINCT 3-stage Setu packet-plane core.
+// tb_three_sipp_en_debug.sv — self-checking RISC-V Debug-Module testbench for the
+// DISTINCT 3-stage 3-SIPP-EN packet-plane core.
 //
-//   vvp sim/tb_setu_debug +IMEM=programs/build/setu_debug.hex
-//   vvp sim/tb_setu_debug +IMEM=... +NEG=1     (negative control)
+//   vvp sim/tb_three_sipp_en_debug +IMEM=programs/build/three_sipp_en_debug.hex
+//   vvp sim/tb_three_sipp_en_debug +IMEM=... +NEG=1     (negative control)
 //
-// Setu exposes a DIRECT external Debug-Module port (dbg_haltreq / dbg_resumereq
+// 3-SIPP-EN exposes a DIRECT external Debug-Module port (dbg_haltreq / dbg_resumereq
 // / dbg_halted + abstract-command GPR access), gated behind RISCV_DEBUG. Rather
-// than bit-bang a JTAG TAP (Setu has no TAP), this TB drives that port straight
-// and instantiates setu_core with a tiny inline memory model (word-indexed IMEM
-// + DRAM), matching setu_soc's addressing (IMEM @0, DRAM @0x8000_0000).
+// than bit-bang a JTAG TAP (3-SIPP-EN has no TAP), this TB drives that port straight
+// and instantiates three_sipp_en_core with a tiny inline memory model (word-indexed IMEM
+// + DRAM), matching three_sipp_en_soc's addressing (IMEM @0, DRAM @0x8000_0000).
 //
 // FLOW (full halt + abstract READ + abstract WRITE + resume):
 //   1. run the program so x5 = 0xAAAA0001 and the store loop is spinning;
@@ -27,11 +27,11 @@
 // ============================================================================
 `timescale 1ns/1ps
 
-module tb_setu_debug;
+module tb_three_sipp_en_debug;
   logic clk = 1'b0; always #5 clk = ~clk;
   logic rst;
 
-  // ---- inline memory model (mirrors setu_soc addressing) -------------------
+  // ---- inline memory model (mirrors three_sipp_en_soc addressing) -------------------
   localparam int    IMEM_WORDS = 8192;
   localparam int    DRAM_WORDS = 8192;
   localparam [31:0] DRAM_BASE  = 32'h8000_0000;
@@ -54,7 +54,7 @@ module tb_setu_debug;
   logic [31:0] dbg_ar_wdata, dbg_ar_rdata;
   logic        dbg_ar_done;
 
-  setu_core dut (
+  three_sipp_en_core dut (
     .clk(clk), .rst(rst),
     .imem_addr(imem_addr), .imem_rdata(imem_rdata),
     .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),

@@ -1,12 +1,12 @@
 // ============================================================================
-// tb_setu_isa.sv — harness for the OFFICIAL riscv-tests ISA suite on Setu.
-//   vvp sim/tb_setu_isa +IMEM=build/isa/rv32ui-add.hex
+// tb_three_sipp_en_isa.sv — harness for the OFFICIAL riscv-tests ISA suite on 3-SIPP-EN.
+//   vvp sim/tb_three_sipp_en_isa +IMEM=build/isa/rv32ui-add.hex
 //
-// It runs the unmodified setu_soc / setu_core. The only configuration change is
+// It runs the unmodified three_sipp_en_soc / three_sipp_en_core. The only configuration change is
 // DRAM_BASE = 0: the SoC's instruction memory (32 KiB at 0x0, fetch only) and
 // its data memory (32 KiB at DRAM_BASE) are then overlaid on the same address
 // window, and loading the same image into both arrays gives the single unified
-// read/write memory the riscv-tests sources expect. setu_core resets its PC to
+// read/write memory the riscv-tests sources expect. three_sipp_en_core resets its PC to
 // 0x0, so the image's entry point is its first word. The tohost result register
 // stays at 0x2000_0000, outside the 32 KiB window.
 //
@@ -17,15 +17,15 @@
 // ============================================================================
 `timescale 1ns/1ps
 
-module tb_setu_isa;
+module tb_three_sipp_en_isa;
   logic clk = 1'b0; always #5 clk = ~clk;
   logic rst;
   logic [31:0] tohost; logic tohost_we;
   logic rv; logic [31:0] rpc, rins, rval; logic rwe; logic [4:0] rrd;
 
-  localparam int unsigned MEM_WORDS = 8192;   // 32 KiB, matches setu_soc
+  localparam int unsigned MEM_WORDS = 8192;   // 32 KiB, matches three_sipp_en_soc
 
-  setu_soc #(.DRAM_BASE(32'h0000_0000)) dut (
+  three_sipp_en_soc #(.DRAM_BASE(32'h0000_0000)) dut (
     .clk(clk), .rst(rst), .tohost(tohost), .tohost_we(tohost_we),
     .retire_valid(rv), .retire_pc(rpc), .retire_instr(rins),
     .retire_rd_we(rwe), .retire_rd(rrd), .retire_rd_val(rval)

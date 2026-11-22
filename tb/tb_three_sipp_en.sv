@@ -1,14 +1,14 @@
-// tb_setu.sv — testbench for the Setu SmartNIC / packet-engine SoC.
-//   sim/tb_setu +IMEM=programs/build/setu_smoke.hex
+// tb_three_sipp_en.sv — testbench for the 3-SIPP-EN SmartNIC / packet-engine SoC.
+//   sim/tb_three_sipp_en +IMEM=programs/build/three_sipp_en_smoke.hex
 // tohost == 1 -> PASS, else FAIL.
 `timescale 1ns/1ps
-module tb_setu;
+module tb_three_sipp_en;
   logic clk = 1'b0; always #5 clk = ~clk;
   logic rst;
   logic [31:0] tohost; logic tohost_we;
   logic rv; logic [31:0] rpc, rins, rval; logic rwe; logic [4:0] rrd;
 
-  setu_soc dut(
+  three_sipp_en_soc dut(
     .clk(clk), .rst(rst), .tohost(tohost), .tohost_we(tohost_we),
     .retire_valid(rv), .retire_pc(rpc), .retire_instr(rins),
     .retire_rd_we(rwe), .retire_rd(rrd), .retire_rd_val(rval)

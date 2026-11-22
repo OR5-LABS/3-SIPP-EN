@@ -10,12 +10,12 @@ The bare-bones folder in the CoreMark repository provides the bare minimum to al
 
 ## Overview
 
-CoreMark can be used with microcontrollers / embedded processor devices. Before you start porting CoreMark, please setup a project environment that provides:
+CoreMark can be used with microcontrollers / embedded processor devices. Before you start porting CoreMark, please three_sipp_enp a project environment that provides:
 
 - printf support
 - timer support (e.g. base on a reference that has a constant clock frequency)
 
-The CoreMark execution needs to execute for at least 10 seconds. Therefore when selecting a timer peripheral for timing measurement, you need to ensure that the timer can measure the whole duration of the coremark execution. For example, let's say you are using a microcontroller and that has a 24-bit timer, and use the 24-bit timer as the timing reference. If the device is running at 100MHz and the timer is setup to run using the processor's clock, the longest time that the timer can count is 0.16777 second before it overflows or reaches zero. To measure the execution time, you could setup that timer to interrupt at a rate of 1KHz, and increment a counter variable inside the interrupt service routine. With this arrangement, there is some software overhead but the result should still be quite accurate. 
+The CoreMark execution needs to execute for at least 10 seconds. Therefore when selecting a timer peripheral for timing measurement, you need to ensure that the timer can measure the whole duration of the coremark execution. For example, let's say you are using a microcontroller and that has a 24-bit timer, and use the 24-bit timer as the timing reference. If the device is running at 100MHz and the timer is three_sipp_enp to run using the processor's clock, the longest time that the timer can count is 0.16777 second before it overflows or reaches zero. To measure the execution time, you could three_sipp_enp that timer to interrupt at a rate of 1KHz, and increment a counter variable inside the interrupt service routine. With this arrangement, there is some software overhead but the result should still be quite accurate. 
 
 If the timer is 32-bit, and providing that:
 
@@ -44,7 +44,7 @@ Once that are ready, you can then port the CoreMark project. The following files
 
 And of course you need to include the support files for timer and printf support.
 
-In your project setup you also need to define pre-processing macros:
+In your project three_sipp_enp you also need to define pre-processing macros:
 
 | Preprocessing macro | Description / value |
 |---|---|
@@ -178,6 +178,6 @@ If you are using a microcontroller with flash memory for program storage, and if
 
 Typically the CoreMark project fit within 32KB of ROM/flash and use less than 32KB of RAM. The stack and heap sizes inside the RAM is dependent on the processor architecture as well as the toolchain being used. For example, some toolchains could use more RAM for printf and floating-point library (Note: floating-point operations could be used for benchmark result calculation). In toolchains for typical 32-bit microcontrollers, usually the CoreMark uses less than 4KB of stack and 4KB of heap space.
 
-Many microcontroller vendors and some toolchain vendors provide application notes to explain to their customers how to setup CoreMark project to get the best performance.
+Many microcontroller vendors and some toolchain vendors provide application notes to explain to their customers how to three_sipp_enp CoreMark project to get the best performance.
 
 

@@ -6,7 +6,7 @@ Detailed results from running CoreMark and Dhrystone 2.1 on the 3-SIPP-EN SmartN
 
 ## Architecture Note: Cycle Measurement in 3-SIPP-EN
 
-3-SIPP-EN is engineered as a lean, dedicated data-plane packet processor without an architectural CSR file or CLINT timer. To enable cycle-accurate benchmarking in Verilator simulation, the testbench (`tb/tb_setu.sv`) mirrors the running simulation clock cycle count to the top of DRAM (`0x8000_7FFC`). The port-layer functions in `core_portme.c` and `dhry_port.c` read this address to capture true start and end cycles without any modifications to the RTL or datapath.
+3-SIPP-EN is engineered as a lean, dedicated data-plane packet processor without an architectural CSR file or CLINT timer. To enable cycle-accurate benchmarking in Verilator simulation, the testbench (`tb/tb_three_sipp_en.sv`) mirrors the running simulation clock cycle count to the top of DRAM (`0x8000_7FFC`). The port-layer functions in `core_portme.c` and `dhry_port.c` read this address to capture true start and end cycles without any modifications to the RTL or datapath.
 
 ---
 

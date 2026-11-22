@@ -22,7 +22,7 @@ OBJCOPY="${OBJCOPY:-$TCP-objcopy}"
 FLAGS="-O2 -march=rv32im -mabi=ilp32 -nostdlib -nostartfiles -fno-pic -Wl,--no-relax -fno-builtin"
 INCLUDES="-I. -Ibarebones"
 
-echo "Compiling CoreMark for Setu..."
+echo "Compiling CoreMark for 3-SIPP-EN..."
 
 ITERATIONS="${1:-1}"
 LDSCRIPT="${LDSCRIPT:-link.ld}"

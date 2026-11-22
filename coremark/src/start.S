@@ -30,7 +30,7 @@ _start:
     /* jump to main */
     call main
 
-    /* check return value (CoreMark main returns 0 on success if PORT_DIR is setup, wait, coremark returns something else? Usually returns 0 if validation passes.) 
+    /* check return value (CoreMark main returns 0 on success if PORT_DIR is three_sipp_enp, wait, coremark returns something else? Usually returns 0 if validation passes.) 
        Actually, CoreMark main typically returns 0 for PASS. Let's write 1 to tohost for pass, else 2. */
     li t0, 0
     beq a0, t0, 3f

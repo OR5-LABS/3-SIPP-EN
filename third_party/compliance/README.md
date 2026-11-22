@@ -1,4 +1,4 @@
-# Vendored riscv-tests (subset) for Setu
+# Vendored riscv-tests (subset) for 3-SIPP-EN
 
 `riscv-tests/` holds an unmodified subset of the official RISC-V ISA test
 sources from <https://github.com/riscv-software-src/riscv-tests>, together with
@@ -14,17 +14,17 @@ California). Only the files `run_isa.sh` actually builds or lists are vendored:
 
 Nothing under `riscv-tests/` is modified.
 
-`env/` is **not** upstream. It is a Setu-specific replacement for the upstream
+`env/` is **not** upstream. It is a 3-SIPP-EN-specific replacement for the upstream
 `env/p` environment, written for this SoC:
 
 - `link.ld` puts `.text.init`, `.text`, `.rodata`, `.data` and `.bss`
-  contiguously at `0x0`, which is where `setu_core` resets its PC.
+  contiguously at `0x0`, which is where `three_sipp_en_core` resets its PC.
 - `riscv_test.h` reports results by storing to the SoC's tohost register at
   `0x2000_0000` (`1` = pass, `(TESTNUM<<1)|1` = fail) instead of using the
-  upstream ECALL-to-`mtvec` exit path, because Setu has no CSR file and no
+  upstream ECALL-to-`mtvec` exit path, because 3-SIPP-EN has no CSR file and no
   exception path.
 
-`tb/tb_setu_isa.sv` runs the images on the unmodified `setu_soc`/`setu_core`,
+`tb/tb_three_sipp_en_isa.sv` runs the images on the unmodified `three_sipp_en_soc`/`three_sipp_en_core`,
 with the SoC's `DRAM_BASE` parameter set to `0` so its 32 KiB instruction
 memory and 32 KiB data memory overlay one unified read/write memory at `0x0`,
 as the riscv-tests sources expect.

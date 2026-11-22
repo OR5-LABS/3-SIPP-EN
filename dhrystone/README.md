@@ -1,6 +1,6 @@
-# Dhrystone 2.1 Benchmark for Setu
+# Dhrystone 2.1 Benchmark for 3-SIPP-EN
 
-This directory contains the Dhrystone 2.1 benchmark ported to the **Setu** SmartNIC / packet-plane RV32IM processor.
+This directory contains the Dhrystone 2.1 benchmark ported to the **3-SIPP-EN** SmartNIC / packet-plane RV32IM processor.
 
 ## Port Details
 - **Architecture**: RV32IM
@@ -10,8 +10,8 @@ This directory contains the Dhrystone 2.1 benchmark ported to the **Setu** Smart
   - Tohost: `0x20000000`
   - UART Console: `0x10000000`
 - **Timing**:
-  Setu has no CSRs and no CLINT timer. Timing is handled synthetically in `dhry_port.c` via `read_mtime()` to avoid divide-by-zero during reporting.
-- **Console Output**: Characters written to `0x10000000` are captured by the testbench (`tb_setu.sv`) and printed to stdout.
+  3-SIPP-EN has no CSRs and no CLINT timer. Timing is handled synthetically in `dhry_port.c` via `read_mtime()` to avoid divide-by-zero during reporting.
+- **Console Output**: Characters written to `0x10000000` are captured by the testbench (`tb_three_sipp_en.sv`) and printed to stdout.
 
 ## Running Dhrystone
 

@@ -1,7 +1,7 @@
 # ============================================================================
-# setu_debug.S — tiny program for the RISC-V Debug-Module testbench.
+# three_sipp_en_debug.S — tiny program for the RISC-V Debug-Module testbench.
 #
-# The debug TB (tb_setu_debug.sv) drives setu_core's direct DM port. This
+# The debug TB (tb_three_sipp_en_debug.sv) drives three_sipp_en_core's direct DM port. This
 # program gives it something to halt into, inspect, patch, and resume:
 #
 #   * x5 is loaded with a known "computed" value 0xAAAA0001 (built from parts,

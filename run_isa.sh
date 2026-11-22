@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # ============================================================================
-# run_isa.sh — build & run the OFFICIAL riscv-tests ISA suites on Setu (Verilator).
+# run_isa.sh — build & run the OFFICIAL riscv-tests ISA suites on 3-SIPP-EN (Verilator).
 #
 # Suites: rv32ui and rv32um (the RV32IM base this core claims), plus rv32ua and
-# rv32uc, because setu_core also decodes and executes the RV32 'A' (LR/SC/AMO)
+# rv32uc, because three_sipp_en_core also decodes and executes the RV32 'A' (LR/SC/AMO)
 # and 'C' (compressed) instructions. rv32mi is enumerated and reported as SKIP:
-# Setu has no CSR file and no exception path at all, so none of those tests can
+# 3-SIPP-EN has no CSR file and no exception path at all, so none of those tests can
 # produce a meaningful result here (see SKIP below for the per-test reason).
 #
-# The images run on the unmodified setu_soc / setu_core through
-# tb/tb_setu_isa.sv, which sets the SoC's DRAM_BASE parameter to 0 so the 32 KiB
+# The images run on the unmodified three_sipp_en_soc / three_sipp_en_core through
+# tb/tb_three_sipp_en_isa.sv, which sets the SoC's DRAM_BASE parameter to 0 so the 32 KiB
 # instruction memory and the 32 KiB data memory overlay one unified read/write
 # memory at 0x0 — the single flat memory the riscv-tests sources expect — and
 # loads the test image into both. The environment is
@@ -41,9 +41,9 @@ mkdir -p "$OUT" sim
 
 # Tests that cannot produce a meaningful result on this core, and why. Each is
 # reported as SKIP; none is dropped silently.
-CSR_REASON="setu_core has no CSR file and no exception path (rvfi_trap is tied to 0); CSR instructions, ECALL and EBREAK retire as no-ops, so this test cannot trap and a 'pass' would be meaningless"
+CSR_REASON="three_sipp_en_core has no CSR file and no exception path (rvfi_trap is tied to 0); CSR instructions, ECALL and EBREAK retire as no-ops, so this test cannot trap and a 'pass' would be meaningless"
 declare -A SKIP=(
-  [rv32ui/fence_i]="needs Zifencei and writable instruction memory; setu_core does not implement FENCE.I and setu_soc's data port cannot write the instruction memory, so self-modifying code cannot work (built with _zifencei it reports riscv-tests test 2 failing)"
+  [rv32ui/fence_i]="needs Zifencei and writable instruction memory; three_sipp_en_core does not implement FENCE.I and three_sipp_en_soc's data port cannot write the instruction memory, so self-modifying code cannot work (built with _zifencei it reports riscv-tests test 2 failing)"
   [rv32mi/breakpoint]="$CSR_REASON"
   [rv32mi/csr]="$CSR_REASON"
   [rv32mi/illegal]="$CSR_REASON"
@@ -67,9 +67,9 @@ CELLS=(
   "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" "$G/gandiva_branch.sv"
 )
 
-echo "== Building the ISA harness (setu_soc + setu_core + tb_setu_isa) with Verilator =="
-$VERILATOR -I"$G" -I"$R" --top tb_setu_isa --Mdir sim/v_tb_setu_isa -o ../tb_setu_isa \
-  "${CELLS[@]}" "$R/setu_core.sv" "$R/setu_soc.sv" tb/tb_setu_isa.sv > sim/build_isa.log 2>&1 \
+echo "== Building the ISA harness (three_sipp_en_soc + three_sipp_en_core + tb_three_sipp_en_isa) with Verilator =="
+$VERILATOR -I"$G" -I"$R" --top tb_three_sipp_en_isa --Mdir sim/v_tb_three_sipp_en_isa -o ../tb_three_sipp_en_isa \
+  "${CELLS[@]}" "$R/three_sipp_en_core.sv" "$R/three_sipp_en_soc.sv" tb/tb_three_sipp_en_isa.sv > sim/build_isa.log 2>&1 \
   || { tail -20 sim/build_isa.log; echo "isa: Verilator compilation failed"; exit 1; }
 
 # build_one <src> <tag> <march> -> $OUT/<tag>.hex
@@ -100,7 +100,7 @@ for d in $SUITES rv32mi; do
       printf "  %-20s FAIL [build error, see %s]\n" "$d/$t" "$OUT/$d-$t.cc.log"
       fail=$((fail+1)); failed="$failed $d/$t"; continue
     fi
-    ./sim/tb_setu_isa +IMEM="$(pwd)/$OUT/$d-$t.hex" > "$OUT/$d-$t.sim.log" 2>&1
+    ./sim/tb_three_sipp_en_isa +IMEM="$(pwd)/$OUT/$d-$t.hex" > "$OUT/$d-$t.sim.log" 2>&1
     verdict=$(grep -m1 '\[ISA\]' "$OUT/$d-$t.sim.log")
     if grep -q '\[ISA\] PASS' "$OUT/$d-$t.sim.log"; then
       printf "  %-20s PASS\n" "$d/$t"; pass=$((pass+1))
@@ -127,7 +127,7 @@ else
   printf '#include "riscv_test.h"\n#undef RVTEST_RV64U\n#define RVTEST_RV64U RVTEST_RV32U\n#include "neg_add_body.S"\n' \
     > "$OUT/neg_add.S"
   if build_one "$OUT/neg_add.S" neg_add rv32im_zicsr; then
-    ./sim/tb_setu_isa +IMEM="$(pwd)/$OUT/neg_add.hex" > "$OUT/neg_add.sim.log" 2>&1
+    ./sim/tb_three_sipp_en_isa +IMEM="$(pwd)/$OUT/neg_add.hex" > "$OUT/neg_add.sim.log" 2>&1
     grep -q '\[ISA\] FAIL riscv-tests test 2' "$OUT/neg_add.sim.log" && neg_ok=1
   fi
 fi

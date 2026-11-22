@@ -1,6 +1,6 @@
-# setu_smoke.S — functional self-check for the DISTINCT Setu packet-plane core.
+# three_sipp_en_smoke.S — functional self-check for the DISTINCT 3-SIPP-EN packet-plane core.
 #
-# Setu is a from-scratch 3-stage RV32IM pipeline (NOT gandiva_core) whose
+# 3-SIPP-EN is a from-scratch 3-stage RV32IM pipeline (NOT gandiva_core) whose
 # EXECUTE datapath natively runs two custom-0 (0x0B) packet instructions:
 #
 #   PEXT  rd, rs1, rs2   (funct3=0, funct7=width-1)

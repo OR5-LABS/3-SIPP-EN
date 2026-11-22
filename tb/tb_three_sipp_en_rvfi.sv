@@ -1,10 +1,10 @@
 // ============================================================================
-// tb_setu_rvfi.sv — self-checking RVFI testbench for the DISTINCT 3-stage Setu
+// tb_three_sipp_en_rvfi.sv — self-checking RVFI testbench for the DISTINCT 3-stage 3-SIPP-EN
 // packet-plane core.
-//   vvp sim/tb_setu_rvfi +IMEM=programs/build/setu_smoke.hex
+//   vvp sim/tb_three_sipp_en_rvfi +IMEM=programs/build/three_sipp_en_smoke.hex
 //
-// Setu retires ≤1 instruction/cycle (in-order W stage), so its single RVFI
-// channel is exact. This TB runs the real setu_smoke program (RV32IM + the
+// 3-SIPP-EN retires ≤1 instruction/cycle (in-order W stage), so its single RVFI
+// channel is exact. This TB runs the real three_sipp_en_smoke program (RV32IM + the
 // PEXT/CKSUM/MATCH packet ops + load/store round-trips) and asserts the core
 // riscv-formal invariants on the W-stage RVFI port for every retirement:
 //
@@ -20,13 +20,13 @@
 // ============================================================================
 `timescale 1ns/1ps
 
-module tb_setu_rvfi;
+module tb_three_sipp_en_rvfi;
   logic clk = 1'b0; always #5 clk = ~clk;
   logic rst;
   logic [31:0] tohost; logic tohost_we;
   logic        rv; logic [31:0] rpc, rins, rval; logic rwe; logic [4:0] rrd;
 
-  setu_soc dut (
+  three_sipp_en_soc dut (
     .clk(clk), .rst(rst), .tohost(tohost), .tohost_we(tohost_we),
     .retire_valid(rv), .retire_pc(rpc), .retire_instr(rins),
     .retire_rd_we(rwe), .retire_rd(rrd), .retire_rd_val(rval)

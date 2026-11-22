@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build_dhrystone.sh — compile Dhrystone 2.1 for Setu simulation.
+# build_dhrystone.sh — compile Dhrystone 2.1 for 3-SIPP-EN simulation.
 # Usage: ./build_dhrystone.sh [NUMBER_OF_RUNS]
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -27,7 +27,7 @@ LDSCRIPT="${LDSCRIPT:-link.ld}"
 FLAGS="-O2 -march=rv32im -mabi=ilp32 -nostdlib -nostartfiles -fno-pic -Wl,--no-relax -fno-builtin"
 INCLUDES="-I."
 
-echo "Compiling Dhrystone for Setu (${RUNS} runs)..."
+echo "Compiling Dhrystone for 3-SIPP-EN (${RUNS} runs)..."
 
 "$GCC" $FLAGS $INCLUDES -T "$LDSCRIPT" \
     -DNUMBER_OF_RUNS="${RUNS}" \
