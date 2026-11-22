@@ -1,11 +1,11 @@
 // ============================================================================
-// setu_core.sv — "Setu" (bridge): a SmartNIC / packet-plane RV32IM core.
+// three_sipp_en_core.sv — "3-SIPP-EN" (bridge): a SmartNIC / packet-plane RV32IM core.
 //
 // This is a DISTINCT, from-scratch RV32IM implementation — it does NOT wrap
 // gandiva_core. It reuses ONLY the family's stateless combinational leaf cells
 // (gandiva_alu, gandiva_muldiv, gandiva_immgen, gandiva_regfile, gandiva_branch)
 // as pure math; every pipeline register, hazard/forwarding path, control-flow
-// redirect and the packet datapath is original to Setu.
+// redirect and the packet datapath is original to 3-SIPP-EN.
 //
 // MICROARCHITECTURE (3-stage, in-order):
 //   * F  (Fetch)      : PC register + IMEM read; sequential PC with 1-cycle
@@ -18,7 +18,7 @@
 //                       retires into the register file; drives the retire trace.
 //
 // SPECIALTY — P4 match-action / header-parse instructions in custom-0 (0x0B),
-// decoded in DX and executed in Setu's own datapath (NOT an MMIO peripheral):
+// decoded in DX and executed in 3-SIPP-EN's own datapath (NOT an MMIO peripheral):
 //   * PEXT  (funct3=0) — byte-field EXTRACT with endian swap:
 //         rd = the `width`-byte field of header word rs1 starting at byte
 //         offset rs2[1:0], read big-endian (network order) and returned as a
@@ -32,7 +32,7 @@
 // ============================================================================
 `include "gandiva_pkg.sv"
 
-module setu_core
+module three_sipp_en_core
   import gandiva_pkg::*;
 (
   input  logic              clk,
@@ -92,7 +92,7 @@ module setu_core
 `ifdef RISCV_FORMAL
   ,
   // --------------------------------------------------------------------------
-  // RVFI retirement port (RISC-V Formal Interface). Setu is a 3-stage in-order
+  // RVFI retirement port (RISC-V Formal Interface). 3-SIPP-EN is a 3-stage in-order
   // pipeline that retires at most one instruction per cycle in its W stage, so
   // a single RVFI channel is exact — no serialization needed. Every field is
   // driven from the actually-committing W-stage instruction.
@@ -168,7 +168,7 @@ module setu_core
 `endif
 
   // ---- RV32 'C' fetch state -------------------------------------------------
-  // Setu fetches 4-byte-aligned words (the SoC word-indexes IMEM, ignoring the
+  // 3-SIPP-EN fetches 4-byte-aligned words (the SoC word-indexes IMEM, ignoring the
   // low 2 address bits). RVC lets a 2-byte-aligned PC land on the odd halfword,
   // and a full 32-bit instruction there straddles two fetch words. `straddle`
   // marks the 2nd fetch beat that re-reads the next aligned word; `strad_lo`
@@ -360,7 +360,7 @@ module setu_core
                    is_opimm | is_op | is_custom | is_amo);
 
   // --------------------------------------------------------------------------
-  // Register file (shared leaf) — transparency DISABLED. Setu retires in a
+  // Register file (shared leaf) — transparency DISABLED. 3-SIPP-EN retires in a
   // genuine separate W stage (registered), and forwards W->DX explicitly. Using
   // the regfile's write-first path here would let the DX instruction forward its
   // OWN result into its own operand read whenever rd == rs1/rs2, forming a
@@ -946,7 +946,7 @@ module setu_core
   // The retiring instruction's post-execution state (rs1/rs2 addr+data, next PC,
   // memory access) is computed in DX and latched into the W register alongside
   // the existing retire trace, so every RVFI field describes the SAME committing
-  // instruction. Setu retires ≤1 instruction/cycle, so one channel is exact.
+  // instruction. 3-SIPP-EN retires ≤1 instruction/cycle, so one channel is exact.
   // ==========================================================================
 
   // ---- DX-side next-PC of the retiring instruction --------------------------
@@ -1010,7 +1010,7 @@ module setu_core
   assign rvfi_valid     = w_valid;
   assign rvfi_order     = w_order;
   assign rvfi_insn      = w_instr;
-  assign rvfi_trap      = 1'b0;              // Setu has no exception/trap path
+  assign rvfi_trap      = 1'b0;              // 3-SIPP-EN has no exception/trap path
   assign rvfi_halt      = 1'b0;
   assign rvfi_intr      = 1'b0;              // no interrupts
   assign rvfi_mode      = 2'b11;             // machine mode only

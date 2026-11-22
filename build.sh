@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# build.sh — Build & run the Setu SmartNIC / packet-engine smoke (Verilator).
+# build.sh — Build & run the 3-SIPP-EN SmartNIC / packet-engine smoke (Verilator).
 #
 #   ./build.sh [sim|clean]
 # ============================================================================
@@ -34,14 +34,14 @@ CELLS=(
 
 # Compile smoke program (RV32IM, .text.init at IMEM 0 via shared link.ld)
 "$GCC" -march=rv32im -mabi=ilp32 -nostdlib -nostartfiles -Wl,--no-relax \
-  -T shared/sw/link.ld programs/setu_smoke.S -o programs/build/setu_smoke.elf
-"$OBJCOPY" -O binary -j .text programs/build/setu_smoke.elf programs/build/setu_smoke.bin
-python3 shared/sw/bin2hex.py programs/build/setu_smoke.bin programs/build/setu_smoke.hex > /dev/null
+  -T shared/sw/link.ld programs/three_sipp_en_smoke.S -o programs/build/three_sipp_en_smoke.elf
+"$OBJCOPY" -O binary -j .text programs/build/three_sipp_en_smoke.elf programs/build/three_sipp_en_smoke.bin
+python3 shared/sw/bin2hex.py programs/build/three_sipp_en_smoke.bin programs/build/three_sipp_en_smoke.hex > /dev/null
 
-echo "Building Setu SoC (DISTINCT setu_core RV32IM + in-pipeline PEXT/CKSUM) with Verilator..."
-$VERILATOR -I"$G" -I"$R" --top tb_setu --Mdir sim/v_tb_setu -o ../tb_setu \
-  "${CELLS[@]}" "$R/setu_core.sv" "$R/setu_soc.sv" tb/tb_setu.sv > sim/build_setu.log 2>&1 \
-  || { tail -20 sim/build_setu.log; echo "build: Verilator compilation failed"; exit 1; }
+echo "Building 3-SIPP-EN SoC (DISTINCT three_sipp_en_core RV32IM + in-pipeline PEXT/CKSUM) with Verilator..."
+$VERILATOR -I"$G" -I"$R" --top tb_three_sipp_en --Mdir sim/v_tb_three_sipp_en -o ../tb_three_sipp_en \
+  "${CELLS[@]}" "$R/three_sipp_en_core.sv" "$R/three_sipp_en_soc.sv" tb/tb_three_sipp_en.sv > sim/build_three_sipp_en.log 2>&1 \
+  || { tail -20 sim/build_three_sipp_en.log; echo "build: Verilator compilation failed"; exit 1; }
 
-echo "Running Setu SmartNIC smoke..."
-check_run smoke '^\[TB\] PASS$' ./sim/tb_setu +IMEM="$(pwd)/programs/build/setu_smoke.hex"
+echo "Running 3-SIPP-EN SmartNIC smoke..."
+check_run smoke '^\[TB\] PASS$' ./sim/tb_three_sipp_en +IMEM="$(pwd)/programs/build/three_sipp_en_smoke.hex"

@@ -14,7 +14,7 @@
 
 ---
 
-**3-SIPP-EN** (formerly *Setu*) (*"bridge"*) is a 3-stage in-order 32-bit RISC-V processor core written in SystemVerilog, designed specifically for SmartNIC and data-plane packet-processing workloads. Instead of using peripheral MMIO coprocessors, Setu integrates dedicated packet-header extraction and checksum acceleration directly inside its execution pipeline.
+**3-SIPP-EN** (formerly *3-SIPP-EN*) (*"bridge"*) is a 3-stage in-order 32-bit RISC-V processor core written in SystemVerilog, designed specifically for SmartNIC and data-plane packet-processing workloads. Instead of using peripheral MMIO coprocessors, 3-SIPP-EN integrates dedicated packet-header extraction and checksum acceleration directly inside its execution pipeline.
 
 ---
 
@@ -168,11 +168,11 @@ Negative control: corrupted `rv32ui/add` test is reliably flagged with `[ISA] FA
 ├── benchmarks.md               CoreMark & Dhrystone methodology and results
 ├── tests.md                    full pass/fail results and architectural breakdown
 ├── rtl/
-│   ├── setu_core.sv            3-stage pipeline, packet engine (PEXT, CKSUM, MATCH)
-│   └── setu_soc.sv             minimal SoC top (IMEM, DRAM, tohost)
+│   ├── three_sipp_en_core.sv            3-stage pipeline, packet engine (PEXT, CKSUM, MATCH)
+│   └── three_sipp_en_soc.sv             minimal SoC top (IMEM, DRAM, tohost)
 ├── shared/
 │   └── gandiva/rtl/            hardened stateless leaf cells (ALU, MulDiv, RegFile, RVC, Branch)
-├── tb/                         testbenches (tb_setu, tb_setu_debug, tb_setu_isa, tb_setu_rvfi)
+├── tb/                         testbenches (tb_three_sipp_en, tb_three_sipp_en_debug, tb_three_sipp_en_isa, tb_three_sipp_en_rvfi)
 ├── coremark/                   CoreMark bare-metal port + run scripts
 ├── dhrystone/                  Dhrystone 2.1 bare-metal port + run scripts
 ├── programs/                   test assembly sources & hex generators

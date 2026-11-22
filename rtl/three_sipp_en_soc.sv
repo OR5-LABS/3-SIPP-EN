@@ -1,21 +1,21 @@
 // ============================================================================
-// setu_soc.sv — "Setu" (bridge): a SmartNIC / packet-plane RV32IM SoC.
+// three_sipp_en_soc.sv — "3-SIPP-EN" (bridge): a SmartNIC / packet-plane RV32IM SoC.
 //
-// Setu is the AstraV family's NETWORKING class. Unlike the earlier baseline
+// 3-SIPP-EN is the AstraV family's NETWORKING class. Unlike the earlier baseline
 // (which reused gandiva_core plus an MMIO packet peripheral), this SoC now
-// instantiates the DISTINCT setu_core — a from-scratch 3-stage RV32IM pipeline
+// instantiates the DISTINCT three_sipp_en_core — a from-scratch 3-stage RV32IM pipeline
 // whose EXECUTE datapath natively runs packet-processing instructions:
 //   * PEXT  (custom-0 funct3=0) — big-endian header byte-field extract
 //   * CKSUM (custom-0 funct3=1) — ones'-complement Internet checksum step
 // The packet ops are REAL in-pipeline instructions decoded and executed inside
-// setu_core; there is no packet MMIO block anymore.
+// three_sipp_en_core; there is no packet MMIO block anymore.
 //
 // Address map (family-consistent):
 //   IMEM @0 · tohost @0x2000_0000 · DRAM @0x8000_0000
 // ============================================================================
 `include "gandiva_pkg.sv"
 
-module setu_soc
+module three_sipp_en_soc
   import gandiva_pkg::*;
 #(
   parameter int unsigned IMEM_WORDS = 8192,
@@ -42,8 +42,8 @@ module setu_soc
   logic            dmem_re, dmem_we;
   logic [3:0]      dmem_be;
 
-  // ---- Setu packet-plane CPU (distinct 3-stage RV32IM core) ----------------
-  setu_core u_core (
+  // ---- 3-SIPP-EN packet-plane CPU (distinct 3-stage RV32IM core) ----------------
+  three_sipp_en_core u_core (
     .clk(clk), .rst(rst),
     .imem_addr(imem_addr), .imem_rdata(imem_rdata),
     .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),

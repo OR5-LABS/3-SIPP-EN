@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# run_debug.sh — Build & run the Setu RISC-V Debug-Module testbench (Verilator).
+# run_debug.sh — Build & run the 3-SIPP-EN RISC-V Debug-Module testbench (Verilator).
 #
 #   bash run_debug.sh          # positive run + negative control (both required)
 #   bash run_debug.sh pos      # positive only: expect "DEBUG: PASS"
@@ -29,28 +29,28 @@ CELLS=(
 
 # Build the tiny debug program (RV32IM)
 "$GCC" -march=rv32im -mabi=ilp32 -nostdlib -nostartfiles -Wl,--no-relax \
-  -T shared/sw/link.ld programs/setu_debug.S -o programs/build/setu_debug.elf
-"$OBJCOPY" -O binary -j .text programs/build/setu_debug.elf programs/build/setu_debug.bin
-python3 shared/sw/bin2hex.py programs/build/setu_debug.bin programs/build/setu_debug.hex > /dev/null
+  -T shared/sw/link.ld programs/three_sipp_en_debug.S -o programs/build/three_sipp_en_debug.elf
+"$OBJCOPY" -O binary -j .text programs/build/three_sipp_en_debug.elf programs/build/three_sipp_en_debug.bin
+python3 shared/sw/bin2hex.py programs/build/three_sipp_en_debug.bin programs/build/three_sipp_en_debug.hex > /dev/null
 
-echo "Building Setu Debug TB (setu_core -DRISCV_DEBUG) with Verilator..."
-$VERILATOR -DRISCV_DEBUG -I"$G" -I"$R" --top tb_setu_debug --Mdir sim/v_tb_setu_debug -o ../tb_setu_debug \
-  "${CELLS[@]}" "$R/setu_core.sv" tb/tb_setu_debug.sv > sim/build_debug.log 2>&1 \
+echo "Building 3-SIPP-EN Debug TB (three_sipp_en_core -DRISCV_DEBUG) with Verilator..."
+$VERILATOR -DRISCV_DEBUG -I"$G" -I"$R" --top tb_three_sipp_en_debug --Mdir sim/v_tb_three_sipp_en_debug -o ../tb_three_sipp_en_debug \
+  "${CELLS[@]}" "$R/three_sipp_en_core.sv" tb/tb_three_sipp_en_debug.sv > sim/build_debug.log 2>&1 \
   || { tail -20 sim/build_debug.log; echo "debug: Verilator compilation failed"; exit 1; }
 
 MODE="${1:-both}"
 status=0
 
 if [ "$MODE" = "both" ] || [ "$MODE" = "pos" ]; then
-  echo "Running Setu Debug self-check (expect DEBUG: PASS)..."
-  check_run tb_setu_debug '^DEBUG: PASS$' ./sim/tb_setu_debug +IMEM="$(pwd)/programs/build/setu_debug.hex"
+  echo "Running 3-SIPP-EN Debug self-check (expect DEBUG: PASS)..."
+  check_run tb_three_sipp_en_debug '^DEBUG: PASS$' ./sim/tb_three_sipp_en_debug +IMEM="$(pwd)/programs/build/three_sipp_en_debug.hex"
 fi
 
 if [ "$MODE" = "both" ] || [ "$MODE" = "neg" ]; then
   echo "Running NEGATIVE CONTROL (abstract GPR write skipped)..."
   # In negative control, the write is skipped; the check confirms the debug value is absent
   # and prints "DEBUG: NEG-OK".
-  check_run tb_setu_debug_neg '^DEBUG: NEG-OK' ./sim/tb_setu_debug +IMEM="$(pwd)/programs/build/setu_debug.hex" +NEG=1
+  check_run tb_three_sipp_en_debug_neg '^DEBUG: NEG-OK' ./sim/tb_three_sipp_en_debug +IMEM="$(pwd)/programs/build/three_sipp_en_debug.hex" +NEG=1
   echo "debug: negative control behaved as designed (NEG-OK)"
 fi
 

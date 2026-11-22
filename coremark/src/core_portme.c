@@ -22,8 +22,8 @@ volatile ee_s32 seed5_volatile = 0;
 static CORE_TICKS start_time_val, stop_time_val;
 
 /*
- * Setu microarchitecture note:
- * Setu has no CSR file (no mcycle/minstret CSRs) and no CLINT / mtime timer peripheral.
+ * 3-SIPP-EN microarchitecture note:
+ * 3-SIPP-EN has no CSR file (no mcycle/minstret CSRs) and no CLINT / mtime timer peripheral.
  * barebones_clock() provides a synthetic timer based on call progression so that
  * elapsed time (stop_time_val - start_time_val) is strictly non-zero, avoiding
  * division by zero in CoreMark reporting.
@@ -83,7 +83,7 @@ void *memcpy(void *dst, const void *src, size_t n) {
     return dst;
 }
 
-/* Console output via UART register at 0x10000000 (monitored by tb_setu) */
+/* Console output via UART register at 0x10000000 (monitored by tb_three_sipp_en) */
 void uart_send_char(char c) {
     volatile uint32_t *uart = (volatile uint32_t *)0x10000000;
     *uart = (uint32_t)(unsigned char)c;
