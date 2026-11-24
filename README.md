@@ -53,15 +53,11 @@ A fast, lightweight **RV32IM** 3-stage in-order processor core in synthesizable 
 
 ## Resource Utilization
 
-Synthesized and implemented targeting the **AMD Xilinx Artix-7 100T** (`xc7a100tcsg324-1`) on the Digilent Arty A7 evaluation board.
+Synthesized and implemented with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`).
 
-| Configuration | Slice LUTs | Registers (FF) | DSP48E1 | BRAM (36Kb) | Target Platform |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **3-SIPP-EN Core (RV32IM + Packet Engine)** | ~3,800 | ~1,600 | 8 | 0 | — |
-| **Evaluation SoC Subsystem** | ~4,700 | ~1,800 | 8 | 4 | Digilent Arty A7 |
-
----
-
+| Component / Target | Slice LUTs | Logic LUTs | Memory LUTs | Registers (FF) | DSP48E1 | Block RAM | LUT Utilization |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **3-SIPP-EN Core (OOC)** | **2,996** | 2,948 | 48 | **854** | **12** | **0** | **4.7%** |
 ## Benchmark Metrics
 
 Measured in cycle-accurate Verilator simulation.
