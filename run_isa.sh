@@ -63,8 +63,8 @@ declare -A SKIP=(
 )
 
 CELLS=(
-  "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv"
-  "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" "$G/gandiva_branch.sv"
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv"
+  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" "$G/three_sipp_esr_branch.sv"
 )
 
 echo "== Building the ISA harness (three_sipp_en_soc + three_sipp_en_core + tb_three_sipp_en_isa) with Verilator =="

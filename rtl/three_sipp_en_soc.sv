@@ -2,7 +2,7 @@
 // three_sipp_en_soc.sv — "3-SIPP-EN" (bridge): a SmartNIC / packet-plane RV32IM SoC.
 //
 // 3-SIPP-EN is the OR5 family's NETWORKING class. Unlike the earlier baseline
-// (which reused gandiva_core plus an MMIO packet peripheral), this SoC now
+// (which reused three_sipp_esr_core plus an MMIO packet peripheral), this SoC now
 // instantiates the DISTINCT three_sipp_en_core — a from-scratch 3-stage RV32IM pipeline
 // whose EXECUTE datapath natively runs packet-processing instructions:
 //   * PEXT  (custom-0 funct3=0) — big-endian header byte-field extract
@@ -13,10 +13,10 @@
 // Address map (family-consistent):
 //   IMEM @0 · tohost @0x2000_0000 · DRAM @0x8000_0000
 // ============================================================================
-`include "gandiva_pkg.sv"
+`include "three_sipp_esr_pkg.sv"
 
 module three_sipp_en_soc
-  import gandiva_pkg::*;
+  import three_sipp_esr_pkg::*;
 #(
   parameter int unsigned IMEM_WORDS = 8192,
   parameter int unsigned DRAM_WORDS = 8192,
