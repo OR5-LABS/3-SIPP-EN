@@ -2,8 +2,8 @@
 // three_sipp_en_core.sv — "3-SIPP-EN" (bridge): a SmartNIC / packet-plane RV32IM core.
 //
 // This is a DISTINCT, from-scratch RV32IM implementation — it does NOT wrap
-// gandiva_core. It reuses ONLY the family's stateless combinational leaf cells
-// (gandiva_alu, gandiva_muldiv, gandiva_immgen, gandiva_regfile, gandiva_branch)
+// three_sipp_esr_core. It reuses ONLY the family's stateless combinational leaf cells
+// (three_sipp_esr_alu, three_sipp_esr_muldiv, three_sipp_esr_immgen, three_sipp_esr_regfile, three_sipp_esr_branch)
 // as pure math; every pipeline register, hazard/forwarding path, control-flow
 // redirect and the packet datapath is original to 3-SIPP-EN.
 //
@@ -30,10 +30,10 @@
 //         fold the carry-outs back (Internet checksum end-around carry) into a
 //         16-bit result. Feed rd back as rs1 to accumulate a header.
 // ============================================================================
-`include "gandiva_pkg.sv"
+`include "three_sipp_esr_pkg.sv"
 
 module three_sipp_en_core
-  import gandiva_pkg::*;
+  import three_sipp_esr_pkg::*;
 (
   input  logic              clk,
   input  logic              rst,
@@ -184,7 +184,7 @@ module three_sipp_en_core
   wire [15:0]  fetch_half = pc_f[1] ? imem_rdata[31:16] : imem_rdata[15:0];
   wire [31:0]  c_instr32;
   wire         c_is_comp, c_illegal;
-  gandiva_rvc u_rvc (
+  three_sipp_esr_rvc u_rvc (
     .instr16(fetch_half), .instr32(c_instr32),
     .is_compressed(c_is_comp), .decomp_illegal(c_illegal)
   );
@@ -313,7 +313,7 @@ module three_sipp_en_core
 
   // immediates (shared leaf cell)
   wire [XLEN-1:0] imm_i, imm_s, imm_b, imm_u, imm_j;
-  gandiva_immgen u_imm (
+  three_sipp_esr_immgen u_imm (
     .instr(instr_dx), .imm_i(imm_i), .imm_s(imm_s),
     .imm_b(imm_b), .imm_u(imm_u), .imm_j(imm_j)
   );
@@ -395,7 +395,7 @@ module three_sipp_en_core
   wire [XLEN-1:0] rf_wd_eff  = w_val;
 `endif
 
-  gandiva_regfile #(.WRITE_FIRST(0)) u_rf (
+  three_sipp_esr_regfile #(.WRITE_FIRST(0)) u_rf (
     .clk(clk),
     .ra1(rf_ra1_eff), .ra2(rs2_a),
     .rd1(rf_rd1), .rd2(rf_rd2),
@@ -460,7 +460,7 @@ module three_sipp_en_core
     endcase
   end
 
-  gandiva_alu u_alu (.op(alu_op), .a(alu_a), .b(alu_b), .y(alu_y));
+  three_sipp_esr_alu u_alu (.op(alu_op), .a(alu_a), .b(alu_b), .y(alu_y));
 
   // ---- branch comparator (shared leaf) ------------------------------------
   br_op_e br_op;
@@ -475,7 +475,7 @@ module three_sipp_en_core
   endcase
 
   wire br_taken;
-  gandiva_branch u_br (.br_op(br_op), .a(rs1_val), .b(rs2_val), .taken(br_taken));
+  three_sipp_esr_branch u_br (.br_op(br_op), .a(rs1_val), .b(rs2_val), .taken(br_taken));
 
   // ---- multiply / divide (shared leaf, multi-cycle) ------------------------
   md_op_e md_op;
@@ -496,7 +496,7 @@ module three_sipp_en_core
   wire  md_busy, md_done;
   wire [XLEN-1:0] md_result;
 
-  gandiva_muldiv u_md (
+  three_sipp_esr_muldiv u_md (
     .clk(clk), .rst(rst),
     .start(md_start), .op(md_op),
     .a(rs1_val), .b(rs2_val),
