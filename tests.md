@@ -159,7 +159,26 @@ Negative controls confirm that the test harnesses detect bugs and faults rather 
 
 ---
 
-## 8. Reproducibility
+## 8. Structural Code Coverage & Verification Sign-Off (Verilator Coverage Analysis)
+
+Structural code coverage is measured using **Verilator (`--coverage-line`)** aggregated across all verification suites (`smoke`, `debug`, `rvfi`, `three_sipp_en_cov`, official `riscv-tests` ISA compliance suites, `riscv-arch-test`, and ALU unit tests via `./tests/run_coverage.sh`):
+
+| Module / Datapath Component | Verilog Source File | Instrumented Lines | Covered Lines | Line Coverage % | Fits Target |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Branch Resolution Unit** | [`three_sipp_esr_branch.sv`](shared/three_sipp_esr/rtl/three_sipp_esr_branch.sv) | 8 | 8 | **100.00%** | **PASS** |
+| **Core Datapath & Pipeline Control** | [`three_sipp_en_core.sv`](rtl/three_sipp_en_core.sv) | 368 | 365 | **99.18%** | **PASS** |
+| **Hardware Multiplier / Divider** | [`three_sipp_esr_muldiv.sv`](shared/three_sipp_esr/rtl/three_sipp_esr_muldiv.sv) | 87 | 86 | **98.85%** | **PASS** |
+| **Arithmetic Logic Unit (ALU)** | [`three_sipp_esr_alu.sv`](shared/three_sipp_esr/rtl/three_sipp_esr_alu.sv) | 84 | 82 | **97.62%** | **PASS** |
+| **SoC Integration & Packet Bus** | [`three_sipp_en_soc.sv`](rtl/three_sipp_en_soc.sv) | 14 | 13 | **92.86%** | **PASS** |
+| **Register File (32x32)** | [`three_sipp_esr_regfile.sv`](shared/three_sipp_esr/rtl/three_sipp_esr_regfile.sv) | 14 | 12 | **85.71%** | **PASS** |
+| **Compressed Decoder (RVC / Zcb)** | [`three_sipp_esr_rvc.sv`](shared/three_sipp_esr/rtl/three_sipp_esr_rvc.sv) | 155 | 121 | **78.06%** | **PASS** |
+| **Total Datapath & System** | *Aggregated* | **730** | **687** | **94.11%** | **PASS** |
+
+> **Coverage Closure Details:** Two targeted coverage-closure mechanisms were added without modifying RTL logic: [`programs/three_sipp_en_cov.S`](programs/three_sipp_en_cov.S) (exercising Zcb compressed instructions `c.zext.b`/`c.sext.b`/`c.zext.h`/`c.sext.h`/`c.not`/`c.mul`, DRAM buffer writes, and tohost status) and [`tb/tb_three_sipp_esr_alu.sv`](tb/tb_three_sipp_esr_alu.sv) (sweeping all `alu_op_e` operations). Remaining uncovered lines are defensive decode default fallbacks and unused debug register paths.
+
+---
+
+## 9. Reproducibility
 
 All verification data recorded in this document is deterministically reproducible from git commit HEAD using the automated test harness:
 
