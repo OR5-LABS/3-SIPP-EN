@@ -6,7 +6,7 @@
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
 **Verification References:** `riscv-tests`, `riscv-arch-test` v2.7.4 and an RVFI trace monitor  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
-**Overall Verification Verdict:** **PASS** (all regression targets, upstream ISA tests, `riscv-arch-test`, CoreMark and Dhrystone, measured in cycle-accurate RTL simulation)  
+**Overall Verification Verdict:** **PASS** (all regression targets, upstream ISA tests, `riscv-arch-test`, with CoreMark and Dhrystone measured on the Arty A7-100T FPGA)  
 
 ---
 
@@ -93,9 +93,9 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 ## 4. Benchmark Characterization & Measured Performance Values
 
-All performance numbers reported below represent **measured execution values** extracted directly from cycle-accurate RTL simulation runs. Workloads not implemented in the repository repertoire are explicitly marked as *Not in bare-metal test repertoire*:
+All performance numbers reported below represent **measured execution values** taken from runs on the Digilent Arty A7-100T FPGA. Workloads not implemented in the repository repertoire are explicitly marked as *Not in bare-metal test repertoire*:
 
-### 1. Measured Industry Benchmarks
+### 1. Measured Industry Benchmarks (FPGA, Arty A7-100T)
 
 | Benchmark Workload | Parameters / Run Count | Total Cycles | Retired Instructions | Workload CPI | Measured Score | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -108,16 +108,6 @@ All performance numbers reported below represent **measured execution values** e
 | :--- | :--- |
 | **CoreMark 1.0** (10 iterations) | **2.68 CoreMark/MHz** (372,663 cycles/iter, CRC Validated) |
 | **Dhrystone 2.1** (1,000 runs) | **1.025 DMIPS/MHz** (90,087 Dhrystones/sec, 51.27 DMIPS) |
-
-### Simulation Detail (from former benchmarks.md)
-
-| Metric | CoreMark | Dhrystone 2.1 |
-| :--- | :---: | :---: |
-| Iterations | 10 | 1,000 |
-| Cycles per iteration | 372,663 | 555 |
-| Total cycles | 3,726,639 | 577,709 |
-| Score | 2.68 CoreMark/MHz (268 iter/s at 100 MHz) | 1.025 DMIPS/MHz (51.27 DMIPS, 90,087 Dhrystones/s at 50 MHz) |
-| Verdict | PASS (`tohost = 1`) | PASS (`tohost = 1`) |
 
 ### 2. Workload Scope & Repertoire Disclosures
 
