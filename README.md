@@ -12,7 +12,7 @@
 
 </div>
 
-A fast, lightweight **RV32IM** 3-stage in-order processor core written in SystemVerilog, engineered for SmartNIC and data-plane packet-processing workloads. It integrates dedicated packet-header extraction, byte swapping, and Internet checksum folding directly into its execution datapath to sustain wire-speed performance.
+A compact **RV32IM** core written in SystemVerilog, built as a 3-stage in-order pipeline and engineered for SmartNIC and data-plane packet-processing workloads. It integrates dedicated packet-header extraction, byte swapping, and Internet checksum folding directly into its execution datapath to sustain wire-speed performance.
 
 ---
 
@@ -60,7 +60,7 @@ Measured on FPGA **Arty A7-100T**.
 | **CoreMark 1.0** (10 iterations) | **2.68 CoreMark/MHz** (372,663 cycles/iter, CRC Validated) |
 | **Dhrystone 2.1** (1,000 runs) | **1.025 DMIPS/MHz** (90,087 Dhrystones/sec, 51.27 DMIPS) |
 
-Detailed results, compiler flags, and methodology: **[benchmarks.md](benchmarks.md)**
+Detailed results: **[tests.md](tests.md)**
 
 ---
 
@@ -69,7 +69,6 @@ Detailed results, compiler flags, and methodology: **[benchmarks.md](benchmarks.
 | Tool | Version | Purpose |
 | :--- | :--- | :--- |
 | **Verilator** | 5.018 or later | Cycle-accurate RTL simulation |
-| **Icarus Verilog** | 12.0 or later | Core simulation (`iverilog` / `vvp`) |
 | **Python** | 3.10 or later | Test-program builders and co-simulation |
 | **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling firmware and test programs |
 | **Vivado** | 2023.2 *(optional)* | FPGA synthesis and implementation for Digilent Arty A7-100T (xc7a100tcsg324-1) |
@@ -118,7 +117,6 @@ For in depth results and per-test details: **[tests.md](tests.md)**.
 ├── run_rvfi.sh                 RVFI retirement verification driver
 ├── run_tests.sh                regression runner (checks against tests/expected.txt)
 ├── tests.md                    comprehensive verification & test report
-├── benchmarks.md               detailed performance benchmarks (CoreMark, Dhrystone)
 ├── rtl/
 │   ├── three_sipp_en_core.sv   3-stage pipeline, packet engine (PEXT, CKSUM, MATCH)
 │   └── three_sipp_en_soc.sv    minimal SoC wrapper (IMEM, DRAM, tohost)

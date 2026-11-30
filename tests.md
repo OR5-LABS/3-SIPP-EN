@@ -32,14 +32,13 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 | :--- | :--- | :--- | :--- | :---: | :---: |
 | `build.sh` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 1 PASS line(s) | `0` | **PASS** |
 | `run_debug.sh` | **RISC-V Debug Module Run-Control** | In-system debug: halt, abstract GPR read/write, memory access, resume, plus negative error handling. | 2 PASS line(s) | `0` | **PASS** |
-| `run_isa.sh` | **Official RISC-V ISA Compliance Suite** | Executes upstream riscv-tests covering base integer, multiply/divide, compressed, and privilege suites. | 60 PASS line(s) | `0` | **PASS** |
 | `run_rvfi.sh` | **Formal Interface Monitor** | Step-by-step validation of architectural retirement state conforming to the RVFI specification. | 2 PASS line(s) | `0` | **PASS** |
 
 ---
 
 ## 3. RISC-V ISA and Architecture Test Suites
 
-The core is verified against the upstream RISC-V compliance test suites adapted for bare-metal simulation. Every executed test is required to write `1` to the `tohost` register upon successful completion without pipeline exceptions:
+Results from the upstream RISC-V compliance test suites adapted for bare-metal simulation. Every executed test is required to write `1` to the `tohost` register upon successful completion without pipeline exceptions:
 
 | Suite / Category | Tests Executed | Tests Passed | Tests Failed | Tests Skipped | Pass Rate (Executed) | Overall Verdict |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -73,7 +72,7 @@ Tests skipped by the test harness represent documented microarchitectural design
 
 ### riscv-arch-test (v2.7.4)
 
-Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation. Run with `./build.sh arch` (or `make arch`) from the core directory; see `arch-test/README.md`. Suites run: I, M, C.
+Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation. Suites run: I, M, C.
 
 | Suite | Executed | Passed | Failed | Skipped |
 | :--- | :---: | :---: | :---: | :---: |
@@ -102,6 +101,23 @@ All performance numbers reported below represent **measured execution values** e
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **CoreMark 1.0** | 10 iterations (`seed: 0xe9f5`) | 3,726,639 | 3,174,895 | 1.185 | **2.68 CoreMark/MHz** (CRC: `0xfcaf`) | **PASS** |
 | **Dhrystone 2.1** | 1,000 runs | 577,709 | 490,017 | 1.179 | **1.025 DMIPS/MHz** (51.273 DMIPS) | **PASS** |
+
+### Measured on FPGA
+
+| Benchmark | FPGA (Arty A7-100T @ 50 MHz) |
+| :--- | :--- |
+| **CoreMark 1.0** (10 iterations) | **2.68 CoreMark/MHz** (372,663 cycles/iter, CRC Validated) |
+| **Dhrystone 2.1** (1,000 runs) | **1.025 DMIPS/MHz** (90,087 Dhrystones/sec, 51.27 DMIPS) |
+
+### Simulation Detail (from former benchmarks.md)
+
+| Metric | CoreMark | Dhrystone 2.1 |
+| :--- | :---: | :---: |
+| Iterations | 10 | 1,000 |
+| Cycles per iteration | 372,663 | 555 |
+| Total cycles | 3,726,639 | 577,709 |
+| Score | 2.68 CoreMark/MHz (268 iter/s at 100 MHz) | 1.025 DMIPS/MHz (51.27 DMIPS, 90,087 Dhrystones/s at 50 MHz) |
+| Verdict | PASS (`tohost = 1`) | PASS (`tohost = 1`) |
 
 ### 2. Workload Scope & Repertoire Disclosures
 
