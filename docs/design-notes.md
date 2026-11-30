@@ -47,7 +47,7 @@ Recorded in an Ubuntu 24.04 container (Icarus Verilog 12, GCC 13.2 for RISC-V) o
 ## Known limitations
 
 - No network MAC/PHY interface is included.
-- riscv-arch-test v2.7.4 results are in `tests.md` (run `./build.sh arch`). No riscv-formal proofs, coverage data or ASIC results are published yet.
+- riscv-arch-test v2.7.4 results are in `tests.md`. No riscv-formal proofs, coverage data or ASIC results are published yet.
 
 ## Vendored dependencies
 
