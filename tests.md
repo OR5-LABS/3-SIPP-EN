@@ -93,21 +93,21 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 ## 4. Benchmark Characterization & Measured Performance Values
 
-All performance numbers reported below represent **measured execution values** taken from runs on the Digilent Arty A7-100T FPGA. Workloads not implemented in the repository repertoire are explicitly marked as *Not in bare-metal test repertoire*:
-
 ### 1. Measured Industry Benchmarks (FPGA, Arty A7-100T)
 
-| Benchmark Workload | Parameters / Run Count | Total Cycles | Retired Instructions | Workload CPI | Measured Score | Status |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **CoreMark 1.0** | 10 iterations (`seed: 0xe9f5`) | 3,726,639 | 3,174,895 | 1.185 | **2.68 CoreMark/MHz** (CRC: `0xfcaf`) | **PASS** |
-| **Dhrystone 2.1** | 1,000 runs | 577,709 | 490,017 | 1.179 | **1.025 DMIPS/MHz** (51.273 DMIPS) | **PASS** |
+Measured on a Digilent Arty A7-100T at 32 MHz.
 
-### Measured on FPGA
+| Benchmark | Per MHz | At 32 MHz |
+| :--- | :--- | :--- |
+| **CoreMark 1.0** (1408 iterations) | **3.606 CoreMark/MHz** | 115.4 CoreMark |
+| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.678 DMIPS/MHz** | 53.7 DMIPS |
 
-| Benchmark | FPGA (Arty A7-100T @ 50 MHz) |
-| :--- | :--- |
-| **CoreMark 1.0** (10 iterations) | **2.68 CoreMark/MHz** (372,663 cycles/iter, CRC Validated) |
-| **Dhrystone 2.1** (1,000 runs) | **1.025 DMIPS/MHz** (90,087 Dhrystones/sec, 51.27 DMIPS) |
+Toolchain: GCC 14.2.0.
+
+- CoreMark: `-march=rv32im_zicsr -mabi=ilp32 -O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
+- Dhrystone: `-march=rv32im_zicsr -mabi=ilp32 -O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
+
+Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](fpga/arty_bench/).
 
 ### 2. Workload Scope & Repertoire Disclosures
 
