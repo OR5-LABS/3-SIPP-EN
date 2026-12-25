@@ -199,6 +199,27 @@ module three_sipp_en_core
                              :             imem_rdata;
   wire [2:0]   fetched_len   = (straddle || !c_is_comp) ? 3'd4 : 3'd2;
 
+
+  // ---- fetch prediction (FETCH_PREDICT=0 to disable) -------------------------
+  // JAL is followed from fetch; returns (jalr x0, 0(x1|x5)) come from a 4-entry
+  // stack and are verified in execute. The stack updates only for instructions
+  // handed to execute, so flushed fetches never touch it.
+  localparam bit FETCH_PREDICT = 1'b1;
+  logic [XLEN-1:0] ras [0:3];
+  logic [1:0]      ras_sp;
+  logic            x_pred;                       // execute instr already steered fetch
+  logic [XLEN-1:0] x_pred_target;
+  wire             f_jal  = fetched_instr[6:0] == 7'b1101111;
+  wire             f_call = (f_jal || fetched_instr[6:0] == 7'b1100111) &&
+                            (fetched_instr[11:7] == 5'd1 || fetched_instr[11:7] == 5'd5);
+  wire             f_ret  = fetched_instr[6:0] == 7'b1100111 && fetched_instr[14:12] == 3'b000 &&
+                            fetched_instr[11:7] == 5'd0 && fetched_instr[31:20] == 12'd0 &&
+                            (fetched_instr[19:15] == 5'd1 || fetched_instr[19:15] == 5'd5);
+  wire [XLEN-1:0]  f_jal_target = pc_f + {{12{fetched_instr[31]}}, fetched_instr[19:12],
+                                        fetched_instr[20], fetched_instr[30:21], 1'b0};
+  wire             f_pred = FETCH_PREDICT && (f_jal || f_ret);
+  wire [XLEN-1:0]  f_pred_target = f_jal ? f_jal_target : ras[ras_sp - 2'd1];
+
   // DX pipeline register: the instruction currently in decode/execute.
   logic [XLEN-1:0] pc_dx;
   logic [XLEN-1:0] instr_dx;
@@ -262,6 +283,8 @@ module three_sipp_en_core
       ilen_dx  <= 3'd4;
       straddle <= 1'b0;
       strad_lo <= 16'h0;
+      ras_sp   <= 2'd0;
+      x_pred   <= 1'b0;
     end else if (!stall) begin
       // advance DX from what F presents this cycle
 `ifdef RISCV_DEBUG
@@ -290,7 +313,11 @@ module three_sipp_en_core
         straddle <= 1'b1;
         valid_dx <= 1'b0;          // bubble this cycle (no instruction retires)
       end else begin
-        pc_f     <= pc_f + {29'd0, fetched_len};
+        pc_f     <= f_pred ? f_pred_target : pc_f + {29'd0, fetched_len};
+        x_pred        <= f_pred;
+        x_pred_target <= f_pred_target;
+        if (f_call)     begin ras[ras_sp] <= pc_f + {29'd0, fetched_len}; ras_sp <= ras_sp + 2'd1; end
+        else if (f_ret) ras_sp <= ras_sp - 2'd1;
         pc_dx    <= pc_f;
         instr_dx <= fetched_instr;
         valid_dx <= 1'b1;
@@ -863,7 +890,10 @@ module three_sipp_en_core
   wire            take_branch = is_branch && br_taken;
   wire            take_jump   = is_jal || is_jalr;
 
-  assign redirect    = valid_dx && !stall && (take_branch || take_jump);
+  // flush only if fetch did not already go to the right place
+  wire xfer    = valid_dx && !stall && (take_branch || take_jump);
+  wire pred_ok = x_pred && (is_jal || (is_jalr && jalr_target == x_pred_target));
+  assign redirect    = xfer && !pred_ok;
   assign redirect_pc = is_jalr ? jalr_target :
                        is_jal  ? (pc_dx + imm_j) :
                                  (pc_dx + imm_b);
@@ -953,7 +983,7 @@ module three_sipp_en_core
   // A taken branch/JAL/JALR redirects to redirect_pc; everything else (and a
   // not-taken branch) falls through to pc + ilen. dx_retire already excludes
   // bubbles and multi-cycle stalls, matching the redirect qualification.
-  wire [XLEN-1:0] dx_pc_wdata = redirect ? redirect_pc
+  wire [XLEN-1:0] dx_pc_wdata = xfer ? redirect_pc
                                          : (pc_dx + {29'd0, ilen_dx});
 
   // ---- DX-side memory access of the retiring instruction --------------------
