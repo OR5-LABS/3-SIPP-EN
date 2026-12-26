@@ -37,7 +37,7 @@ A compact **RV32IM** core written in SystemVerilog, built as a 3-stage in-order 
 - **Extended Instruction Support:** RV32IM base with native execution of RV32A atomics and RV32C compressed instructions
 - **Hardware-Resolved Misalignment:** Built-in 2-beat memory FSM for unaligned halfword and word loads/stores without trapping
 - **RISC-V Debug & RVFI:** Integrated direct debug interface (halt, abstract GPR read/write, resume) and RISC-V Formal Interface (RVFI) retirement trace port
-- **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, tested on Digilent Arty A7-100T and verified across Verilator and Vivado
+- **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, simulated with Verilator; the previous RTL ran on the Digilent Arty A7-100T
 
 ---
 
