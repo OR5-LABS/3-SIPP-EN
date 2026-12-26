@@ -21,6 +21,9 @@ The family's networking core: a packet engine alongside a small in-order pipelin
 ## Microarchitecture
 
 - 3-stage in-order pipeline: F, X (decode and execute), W.
+- A result register (B) follows W and drives the register-file write, so an instruction retires one cycle after W. ALU results have no use delay (bypassed from W and B); loads and multiplies have one cycle; the packet units have one cycle of use delay.
+- Branch predictor: 128-entry two-way BTB, 256-entry gshare, 8-entry return stack. A misprediction costs two cycles.
+- Divider: two quotient bits per cycle after aligning the dividend, so small quotients finish early.
 - Packet units in W, with bypassed operands.
 
 ## Build and test
