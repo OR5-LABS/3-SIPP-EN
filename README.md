@@ -12,7 +12,7 @@
 
 </div>
 
-A compact **RV32IM** core written in SystemVerilog, built as a 3-stage in-order pipeline and engineered for SmartNIC and data-plane packet-processing workloads. It integrates dedicated packet-header extraction, byte swapping, and Internet checksum folding directly into its execution datapath to sustain wire-speed performance.
+A compact **RV32IM** core written in SystemVerilog, built as a 3-stage in-order pipeline and engineered for SmartNIC and data-plane packet-processing workloads. It integrates dedicated packet-header extraction, byte swapping, and Internet checksum folding directly into its execution datapath.
 
 ---
 
@@ -21,19 +21,19 @@ A compact **RV32IM** core written in SystemVerilog, built as a 3-stage in-order 
 | | |
 | :--- | :--- |
 | **ISA** | `RV32IM` base (with native decoding of RV32A and RV32C) |
-| **Microarchitecture** | 3-stage in-order pipeline (`Fetch` → `Decode+Execute` → `Writeback`) |
+| **Microarchitecture** | 3-stage in-order (`F` → `X` → `W`), 128-entry BTB + 256-entry gshare + 8-entry return stack |
 | **Packet Engine** | In-pipeline `PEXT`, `CKSUM`, and match/LPM lookup tables (`MSET`/`MATCH`/`LPMSET`/`LPM`) |
 | **Privilege Modes** | Machine (M) — streamlined data-plane core (no CSR file or exception path) |
-| **Bus Interfaces** | Native Harvard IMEM/DRAM memory ports |
-| **Debug** | Direct Debug-Module interface (`RISCV_DEBUG`) |
+| **Bus Interfaces** | Native instruction and data ports for synchronous-read memory (address one cycle before data); no wait states, no AXI/AHB bridge |
+| **Debug** | Direct run-control port (`RISCV_DEBUG`): halt, resume, GPR read/write, EBREAK entry. No JTAG, single-step or memory access |
 | **Target FPGA** | Digilent Arty A7-100T |
 
 ---
 
 ## Features
 
-- **3-Stage In-Order Pipeline:** Streamlined `F → DX → W` pipeline with registered W-stage commit, WB→DX register forwarding, and EX→DX operand bypassing
-- **In-Pipeline Packet Engine:** Hardware packet operations (`PEXT` big-endian header extraction/swap, `CKSUM` 16-bit Internet checksum folding, and `MSET`/`MATCH`/`LPMSET`/`LPM` hardware lookup tables) executed directly in the datapath
+- **3-Stage In-Order Pipeline:** `F → X → W` with X-result bypassing; packet units work in W on bypassed operands, so they never wait for a preceding load
+- **In-Pipeline Packet Engine:** Hardware packet operations (`PEXT` header field extraction from a network-order or as-loaded word, `CKSUM` 16-bit Internet checksum folding, and `MSET`/`MATCH`/`LPMSET`/`LPM` hardware lookup tables) executed directly in the datapath
 - **Extended Instruction Support:** RV32IM base with native execution of RV32A atomics and RV32C compressed instructions
 - **Hardware-Resolved Misalignment:** Built-in 2-beat memory FSM for unaligned halfword and word loads/stores without trapping
 - **RISC-V Debug & RVFI:** Integrated direct debug interface (halt, abstract GPR read/write, resume) and RISC-V Formal Interface (RVFI) retirement trace port
@@ -42,6 +42,9 @@ A compact **RV32IM** core written in SystemVerilog, built as a 3-stage in-order 
 ---
 
 ## Resource Utilization
+
+> Measured on the RTL **before** the synchronous-memory rework (falling-edge block RAM,
+> pipeline and predictor as of 26 December 2026). The current RTL has not been measured on the board yet.
 
 Synthesized and implemented using **AMD Vivado 2023.2** targeting the **Arty A7-100T** (`xc7a100tcsg324-1`) evaluation board.
 
@@ -53,7 +56,10 @@ Synthesized and implemented using **AMD Vivado 2023.2** targeting the **Arty A7-
 
 ## Benchmark Metrics
 
-Measured on a Digilent Arty A7-100T at 32 MHz.
+> Measured on the RTL **before** the synchronous-memory rework (falling-edge block RAM,
+> pipeline and predictor as of 26 December 2026). The current RTL has not been measured on the board yet.
+
+Measured on a Digilent Arty A7-100T. CoreMark was also run at 40 MHz: 144.2 CoreMark with +0.012 ns setup slack.
 
 | Benchmark | Per MHz | At 32 MHz |
 | :--- | :--- | :--- |
@@ -73,7 +79,7 @@ Detailed results: **[tests.md](tests.md)**
 | Tool | Version | Purpose |
 | :--- | :--- | :--- |
 | **Verilator** | 5.018 or later | Cycle-accurate RTL simulation |
-| **Python** | 3.10 or later | Test-program builders and co-simulation |
+| **Python** | 3.10 or later | Hex image conversion |
 | **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling firmware and test programs |
 | **Vivado** | 2023.2 *(optional)* | FPGA synthesis and implementation for Digilent Arty A7-100T (xc7a100tcsg324-1) |
 
@@ -90,6 +96,7 @@ A single top-level **Makefile** covers the most common workflows. For fine-grain
 ```bash
 make              # compile RTL + run self-checking smoke test
 make debug        # direct Debug-Module check (positive + negative)
+make directed     # directed tests, including halt/resume stress
 make rvfi         # RISC-V Formal Interface trace self-check
 make test         # full regression battery checked against tests/expected.txt
 make clean        # remove simulation and build artifacts
@@ -101,6 +108,7 @@ make help         # list all targets
 ```bash
 ./build.sh            # smoke test: ALU, packet-engine instructions, memory
 ./run_debug.sh        # direct debug module self-check + negative control
+./run_directed.sh     # directed tests, including halt/resume stress
 ./run_rvfi.sh         # RVFI trace self-check + negative control
 ./run_tests.sh        # full regression battery checked against tests/expected.txt
 ```
@@ -122,7 +130,10 @@ For in depth results and per-test details: **[tests.md](tests.md)**.
 ├── run_tests.sh                regression runner (checks against tests/expected.txt)
 ├── tests.md                    comprehensive verification & test report
 ├── rtl/
-│   ├── three_sipp_en_core.sv   3-stage pipeline, packet engine (PEXT, CKSUM, MATCH)
+│   ├── three_sipp_fetch.sv     fetch, branch prediction, compressed-instruction alignment
+│   ├── three_sipp_div.sv       iterative divider
+│   ├── three_sipp_alu.sv       RV32I ALU
+│   ├── three_sipp_en_core.sv   pipeline, custom instructions
 │   └── three_sipp_en_soc.sv    minimal SoC wrapper (IMEM, DRAM, tohost)
 ├── shared/
 │   └── three_sipp_esr/rtl/     shared leaf cells (ALU, MulDiv, RegFile, RVC, Branch)

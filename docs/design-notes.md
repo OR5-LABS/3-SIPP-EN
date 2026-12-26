@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/OR5-LABS/three_sipp_en/actions/workflows/ci.yml/badge.svg)](https://github.com/OR5-LABS/three_sipp_en/actions/workflows/ci.yml)
 
-> **Status: research prototype.** It builds and passes its own self-checking simulations (see [Test status](#test-status)). It has not been through architectural compliance testing, formal verification or silicon, and is not yet production-ready.
+> **Status: research prototype.** It builds and passes its own self-checking simulations (see [Test status](#test-status)). `riscv-tests` and random co-simulation results for the current RTL, and `riscv-arch-test` v2.7.4 results for the previous RTL, are in [tests.md](../tests.md). There is no formal verification and no silicon; it is not production-ready.
 
 ## Purpose
 
@@ -14,18 +14,18 @@ The family's networking core: a packet engine alongside a small in-order pipelin
 
 | | |
 |---|---|
-| ISA | RV32IM + Zicsr + packet-engine instructions |
+| ISA | RV32IMAC + packet-engine instructions (no Zicsr) |
 | Specialty | Packet header processing. |
 | License | MIT |
 
 ## Microarchitecture
 
-- 3-stage in-order pipeline: Fetch, Decode+Execute (with EX→DX forwarding), Writeback.
-- Packet engine computed in the DX stage alongside the ALU.
+- 3-stage in-order pipeline: F, X (decode and execute), W.
+- Packet units in W, with bypassed operands.
 
 ## Build and test
 
-Requirements: Icarus Verilog 12, Python 3 (with `numpy` for the FPU vectors), and a RISC-V GCC. Scripts look for `riscv-none-elf-gcc` on `PATH`, or in the directory given by `RISCV_TC`. On Ubuntu, `gcc-riscv64-unknown-elf` works once aliased to the `riscv-none-elf-` prefix (see `.github/workflows/ci.yml`).
+Requirements: Verilator 5, Python 3, and a RISC-V GCC. Scripts look for `riscv-none-elf-gcc` on `PATH`, or in the directory given by `RISCV_TC`. On Ubuntu, `gcc-riscv64-unknown-elf` works once aliased to the `riscv-none-elf-` prefix (see `.github/workflows/ci.yml`).
 
 ```bash
 ./run_tests.sh             # run every test and compare with tests/expected.txt
@@ -36,13 +36,14 @@ Requirements: Icarus Verilog 12, Python 3 (with `numpy` for the FPU vectors), an
 
 ## Test status
 
-Recorded in an Ubuntu 24.04 container (Icarus Verilog 12, GCC 13.2 for RISC-V) on 19 September 2026.
+Expected results, checked by `run_tests.sh` (FAIL lines are deliberate negative controls):
 
-| Script | Exit | PASS lines | FAIL lines | Result |
-|---|---|---|---|---|
-| `build.sh` | 0 | 1 | 0 | Pass (baseline) |
-| `run_debug.sh` | 0 | 2 | 0 | Pass (baseline) |
-| `run_rvfi.sh` | 0 | 1 | 0 | Pass (baseline) |
+| Script | Exit | PASS lines | FAIL lines |
+|---|---|---|---|
+| `build.sh` | 0 | 1 | 0 |
+| `run_debug.sh` | 0 | 2 | 0 |
+| `run_rvfi.sh` | 0 | 2 | 2 |
+| `run_directed.sh` | 0 | 3 | 0 |
 
 ## Known limitations
 

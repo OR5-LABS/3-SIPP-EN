@@ -22,8 +22,8 @@ OBJCOPY="${OBJCOPY:-$TCP-objcopy}"
 mkdir -p sim programs/build
 
 CELLS=(
-  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv"
-  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv"
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_regfile.sv"
+  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv"
   "$G/three_sipp_esr_rvc.sv"
 )
 
@@ -35,7 +35,7 @@ python3 shared/sw/bin2hex.py programs/build/three_sipp_en_smoke.bin programs/bui
 
 echo "Building 3-SIPP-EN RVFI TB (three_sipp_en_core -DRISCV_FORMAL) with Verilator..."
 $VERILATOR -DRISCV_FORMAL -I"$G" -I"$R" --top tb_three_sipp_en_rvfi --Mdir sim/v_tb_three_sipp_en_rvfi -o ../tb_three_sipp_en_rvfi \
-  "${CELLS[@]}" "$R/three_sipp_en_core.sv" "$R/three_sipp_en_soc.sv" tb/tb_three_sipp_en_rvfi.sv > sim/build_rvfi.log 2>&1 \
+  "${CELLS[@]}" "$R/three_sipp_fetch.sv" "$R/three_sipp_div.sv" "$R/three_sipp_alu.sv" "$R/three_sipp_en_core.sv" "$R/three_sipp_en_soc.sv" tb/tb_three_sipp_en_rvfi.sv > sim/build_rvfi.log 2>&1 \
   || { tail -20 sim/build_rvfi.log; echo "rvfi: Verilator compilation failed"; exit 1; }
 
 MODE="${1:-both}"

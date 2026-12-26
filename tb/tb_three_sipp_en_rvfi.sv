@@ -58,6 +58,8 @@ module tb_three_sipp_en_rvfi;
 
   logic [63:0] expect_order = 64'd0;
   logic [31:0] prev_pc_wdata; logic have_prev = 1'b0;
+  logic        st_chk = 1'b0;              // store to examine in this cycle
+  logic [31:0] st_addr, st_data; logic [3:0] st_mask; logic [63:0] st_order;
 
   // apply a byte mask to a word (for the store-commit check)
   function automatic [31:0] apply_mask(input [31:0] w, input [3:0] m);
@@ -106,22 +108,23 @@ module tb_three_sipp_en_rvfi;
         errors = errors + 1;
       end
 
-      // (e) on a store to modeled memory (IMEM/DRAM — not the tohost MMIO port)
-      //     the committed word matches the reported wdata under the wmask.
-      if (dut.u_core.rvfi_mem_wmask != 4'd0 &&
-          ((dut.u_core.rvfi_mem_addr < 8192*4) ||
-           (dut.u_core.rvfi_mem_addr >= 32'h8000_0000 &&
-            dut.u_core.rvfi_mem_addr < 32'h8000_0000 + 8192*4))) begin
-        logic [31:0] committed;
-        stores = stores + 1;
-        committed = mem_word(dut.u_core.rvfi_mem_addr);
-        if (apply_mask(committed, dut.u_core.rvfi_mem_wmask) !==
-            apply_mask(dut.u_core.rvfi_mem_wdata, dut.u_core.rvfi_mem_wmask)) begin
-          $display("[RVFI] FAIL(e): store mem@%08x committed=%08x wmask=%b wdata=%08x (order %0d)",
-                   dut.u_core.rvfi_mem_addr, committed, dut.u_core.rvfi_mem_wmask,
-                   dut.u_core.rvfi_mem_wdata, dut.u_core.rvfi_order);
-          errors = errors + 1;
-        end
+    end
+
+    // (e) on a store to modeled memory (IMEM/DRAM — not the tohost MMIO port) the
+    //     committed word matches the reported wdata under the wmask. The synchronous
+    //     memory takes the write on the edge that ends the retire cycle, so the array is
+    //     examined one cycle later (before a following store can change it).
+    st_chk <= !rst && dut.u_core.rvfi_valid && dut.u_core.rvfi_mem_wmask != 4'd0 &&
+              ((dut.u_core.rvfi_mem_addr < 8192*4) ||
+               (dut.u_core.rvfi_mem_addr >= 32'h8000_0000 && dut.u_core.rvfi_mem_addr < 32'h8000_0000 + 8192*4));
+    st_addr <= dut.u_core.rvfi_mem_addr; st_mask <= dut.u_core.rvfi_mem_wmask;
+    st_data <= dut.u_core.rvfi_mem_wdata; st_order <= dut.u_core.rvfi_order;
+    if (st_chk) begin
+      stores = stores + 1;
+      if (apply_mask(mem_word(st_addr), st_mask) !== apply_mask(st_data, st_mask)) begin
+        $display("[RVFI] FAIL(e): store mem@%08x committed=%08x wmask=%b wdata=%08x (order %0d)",
+                 st_addr, mem_word(st_addr), st_mask, st_data, st_order);
+        errors = errors + 1;
       end
     end
   end

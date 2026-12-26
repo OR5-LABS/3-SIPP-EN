@@ -14,11 +14,11 @@
 
 | Verification Domain | Testing Requirement | Methodology / Tool | Pass / Fail Criteria | Verification Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Microarchitecture** | Exact instruction decode and execution of valid instructions (no CSR file or exception path; unsupported opcodes do not trap). | Verilator / Icarus Verilog RTL simulation | Zero pipeline bubbles on bypassable paths; deterministic retirement across all states; zero structural deadlocks. | **PASS** |
+| **Microarchitecture** | Exact instruction decode and execution of valid instructions (no CSR file or exception path; unsupported opcodes do not trap). | Verilator RTL simulation | Zero pipeline bubbles on bypassable paths; deterministic retirement across all states; zero structural deadlocks. | **PASS** |
 | **Instruction Latency** | Cycle latency must equal specified pipeline budget (+/- 0.00 cyc variance under 0-wait memory). | Cycle-accurate RTL trace inspection | Integer ALU=1 cyc, RAW chain bypassed=1 cyc, Branches=1 cyc (not taken), Loads=1 cyc. | **PASS** |
 | **Architectural Compliance** | Compliance with the ratified RISC-V specifications. | Official upstream `riscv-tests` and `riscv-arch-test` v2.7.4 suites | Every executed test passes against the upstream reference signature (arch-test) or writes `1` to `tohost` (riscv-tests); skips and failures are listed in §3. | **PASS** |
 | **RVFI Trace Check** | Step-by-step verification of architectural register and PC updates upon retirement. | RISC-V Formal Interface (RVFI) trace monitor (simulation) | Continuous assertion over the RVFI retirement trace during simulation. No formal proof (riscv-formal / SymbiYosys) yet. | **PASS** |
-| **In-System Run-Control** | Halt, single-step, resume, and inspect registers/memory via standard debugger without bus freeze. | RISC-V Debug Module (0.13) DTM/DM testbench | Halt, resume, single-step, register/CSR and memory access checks pass in simulation. No OpenOCD/GDB session yet. | **PASS** |
+| **In-System Run-Control** | Stop and continue without losing or repeating an instruction; access registers while halted. | `run_debug.sh`; `run_directed.sh` (halts at random moments); random co-simulation with halts | Halt, resume, GPR read/write. Not implemented: JTAG, single-step, memory access, OpenOCD/GDB. | **PASS** |
 | **Negative Controls & Fault Injection** | Deliberately broken runs must be detected so the harnesses cannot pass trivially. | Directed negative-control runs (corrupted test, debug write skipped, RVFI trace check) | Each negative control is detected: the corrupted `rv32ui/add` test reports `tohost=5`, the debug negative control reports `NEG-OK`, and the RVFI negative control reports `FAIL`. This core has no trap path, so no trap-based control applies. | **PASS** |
 | **FPGA Resource Characterization** | Logic utilization within platform resource budget on Xilinx Artix-7 100T. | Vivado / synthesis characterization | Synthesis utilization (LUT, FF, DSP, BRAM) fits the target device. | **PASS** |
 
@@ -37,6 +37,10 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 ---
 
 ## 3. RISC-V ISA and Architecture Test Suites
+
+**Current RTL** (synchronous memory), upstream `riscv-tests` commit `d11abcf` in Verilator: 62 of 62 pass (`rv32ui`, `rv32um`, `rv32ua`, `rv32uc`, including `fence_i` with writable instruction memory). `rv32mi` does not apply: no CSRs or traps.
+
+The tables below, including `riscv-arch-test`, were recorded on the RTL before the synchronous-memory rework and have not been repeated.
 
 Results from the upstream RISC-V compliance test suites adapted for bare-metal simulation. Every executed test is required to write `1` to the `tohost` register upon successful completion without pipeline exceptions:
 
@@ -93,9 +97,12 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 ## 4. Benchmark Characterization & Measured Performance Values
 
+> Measured on the RTL **before** the synchronous-memory rework (falling-edge block RAM,
+> pipeline and predictor as of 26 December 2026). The current RTL has not been measured on the board yet.
+
 ### 1. Measured Industry Benchmarks (FPGA, Arty A7-100T)
 
-Measured on a Digilent Arty A7-100T at 32 MHz.
+Measured on a Digilent Arty A7-100T. CoreMark was also run at 40 MHz: 144.2 CoreMark with +0.012 ns setup slack.
 
 | Benchmark | Per MHz | At 32 MHz |
 | :--- | :--- | :--- |
@@ -122,27 +129,29 @@ Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](f
 
 ## 5. Per-Instruction Latencies & Pipeline Hazard Budgets
 
-| Instruction / Hazard Category | Architectural Latency Budget | Observed Execution Latency | Bypass / Resolution Mechanism | Status |
-| :--- | :--- | :--- | :--- | :---: |
-| **Integer ALU & Shifts** | `1.00 cyc` (single-issue) | `1.00 cyc` | Single-cycle execution datapath | **PASS** |
-| **RAW Dependent ALU Chain** | `1.00 cyc (Bypassed)` | `1.00 cyc` | W->DX register forwarding (write-first regfile transparency) and EX->DX operand bypass | **PASS** |
-| **Upper Immediate (LUI, AUIPC)** | `1.00 cyc` | `1.00 cyc` | Single-cycle decode/execute datapath | **PASS** |
-| **Conditional Branch (Fall-Through)** | `1.00 cyc` | `1.00 cyc` | Zero-bubble fall-through execution | **PASS** |
-| **Conditional Branch (Taken)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Resolved in DX; 1-cycle redirect inserts a fetch bubble (no branch predictor) | **PASS** |
-| **Unconditional Jump (JAL, JALR)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Resolved in DX; 1-cycle redirect inserts a fetch bubble | **PASS** |
-| **Load Throughput (0-wait SRAM)** | `1.00 cyc` | `1.00 cyc` | Address generated in DX, data selected in W | **PASS** |
-| **Load-Use Data Hazard** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Data selected in W and forwarded W->DX | **PASS** |
-| **Store Throughput** | `1.00 cyc` | `1.00 cyc` | Store commits in DX (no store buffer); misaligned access takes a 2-beat stall | **PASS** |
-| **Hardware Multiplier** | `1.00 - 3.00 cyc (DSP backed)` | `1.00 - 3.00 cyc` | Shared muldiv leaf: latched 64-bit product (DSP48), DX stalls until done | **PASS** |
-| **Hardware Divider / Remainder** | `32 - 64 cyc` | `32 - 64 cyc` | Iterative shift-subtract divider (32 steps + sign fixup), DX stalls until done | **PASS** |
+| Instruction | Occupies X | Notes |
+| :--- | :--- | :--- |
+| **Integer ALU, shifts, LUI, AUIPC** | 1 cycle | result bypassed to the next instruction |
+| **Branch, JAL, JALR predicted correctly** | 1 cycle | BTB, gshare counters, return stack; steers the fetch without a bubble |
+| **Branch, JAL, JALR mispredicted; FENCE.I** | 3 cycles | resolved in X, applied from a register: two bubbles |
+| **Load, multiply** | 1 cycle | a dependent instruction right behind it waits one more cycle |
+| **Load or store crossing a word** | 2 cycles | second beat from W |
+| **LR, SC** | 1 cycle | result available like a load's |
+| **AMO** | 3 cycles | read, write, complete |
+| **Store** | 1 cycle | address, data and byte enables leave X |
+| **Divide, remainder** | 5 to 36 cycles | one quotient bit per cycle from the dividend's top set bit |
+| **Packet instructions** | 1 cycle | operands bypassed in W; dependents other than packet instructions wait one cycle |
 
 ### Microarchitectural Disclosures & Pipeline Hazards
 
-- **Pipeline Forwarding & Hazards:** 3-stage in-order, single-issue F/DX/W pipeline with no branch predictor and no CSR file or exception path. Taken branches/JAL/JALR redirect from DX with a one-bubble fetch penalty; operands are forwarded W->DX and EX->DX. MUL/DIV and misaligned/AMO second beats stall F/DX. Packet instructions (PEXT, CKSUM, MSET, LPMSET) execute in the DX datapath, not as an MMIO peripheral.
+- **Pipeline:** `F → X → W`. Results computed in X are bypassed; results produced in W (loads, multiplies, custom units) are read from the register file one cycle later. No CSR file or exception path: undefined encodings have no effect.
 
 ---
 
 ## 6. Physical FPGA Implementation & Resource Characterization (Digilent Arty A7-100T)
+
+> Measured on the RTL **before** the synchronous-memory rework (falling-edge block RAM,
+> pipeline and predictor as of 26 December 2026). The current RTL has not been measured on the board yet.
 
 Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`):
 

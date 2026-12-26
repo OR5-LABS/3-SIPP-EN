@@ -5,7 +5,7 @@
 SHELL := /usr/bin/env bash
 PYTHON ?= python3
 
-.PHONY: formal all sim debug rvfi test clean help
+.PHONY: formal all sim debug rvfi test clean help directed
 
 all: sim
 
@@ -35,3 +35,6 @@ help:
 
 formal:
 	./formal/run_formal.sh
+
+directed:
+	bash run_directed.sh
