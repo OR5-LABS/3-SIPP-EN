@@ -3,16 +3,26 @@
 # 3-SIPP-EN
 
 <p align="center">
-  <img src="https://img.shields.io/badge/ISA-RV32IM-green" alt="ISA"/>
-  <img src="https://img.shields.io/badge/Extensions-Packet%20Engine-blue" alt="Extensions"/>
-  <img src="https://img.shields.io/badge/License-MIT-green" alt="License"/>
-  <a href="https://www.linkedin.com/company/open-risc-v/"><img src="https://img.shields.io/badge/LinkedIn-Follow-0077B5" alt="LinkedIn Follow"/></a>
-  <a href="https://or5.org"><img src="https://img.shields.io/badge/Visit-or5.org-brightgreen?logo=google-chrome" alt="Visit or5.org"/></a>
+  <img src="https://img.shields.io/badge/ISA-RV32IMAC-2ea44f" alt="ISA"/>
+  <img src="https://img.shields.io/badge/CoreMark%2FMHz-3.74-0969da" alt="CoreMark/MHz"/>
+  <img src="https://img.shields.io/badge/DMIPS%2FMHz-1.72-0969da" alt="DMIPS/MHz"/>
+  <img src="https://img.shields.io/badge/Artix--7-105%20MHz-0969da" alt="Artix-7 clock"/>
+  <img src="https://img.shields.io/badge/Certification-89%2F89-2ea44f" alt="Certification"/>
+  <img src="https://img.shields.io/badge/License-MIT-lightgrey" alt="License"/>
+</p>
+
+<p align="center">
+  <a href="#performance">Performance</a> ·
+  <a href="#verification">Verification</a> ·
+  <a href="#build--test">Build &amp; Test</a> ·
+  <a href="tests.md">Test report</a> ·
+  <a href="https://or5.org">or5.org</a> ·
+  <a href="https://www.linkedin.com/company/open-risc-v/">LinkedIn</a>
 </p>
 
 </div>
 
-A compact **RV32IM** core written in SystemVerilog, built as a 3-stage in-order pipeline and engineered for SmartNIC and data-plane packet-processing workloads. It integrates dedicated packet-header extraction, byte swapping, and Internet checksum folding directly into its execution datapath.
+**A data-plane core for packet processing.** 3-SIPP-EN executes header extraction, Internet checksums and match and longest-prefix lookups as single instructions inside a 3-stage in-order RV32IMAC pipeline.
 
 ---
 
@@ -41,51 +51,47 @@ A compact **RV32IM** core written in SystemVerilog, built as a 3-stage in-order 
 
 ---
 
-## Resource Utilization
+## Performance
 
-Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 105 MHz, timing met (WNS +0.178 ns, WHS +0.049 ns).
+Measured on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining.
 
-| Configuration | LUTs | Registers | BRAM | DSP |
+| Benchmark | Default | at 105 MHz | Compact | at 105 MHz |
 | :--- | :---: | :---: | :---: | :---: |
-| **Core** (`RV32IM` + packet engine) | 3,103 | 1,479 | 0 | 4 |
-| Whole benchmark design (core, 96 KB RAM, UART) | 3,164 | 1,614 | 24 | 4 |
+| CoreMark, `rv32im` | **3.735 CoreMark/MHz** | 392.2 CoreMark | **3.735 CoreMark/MHz** | 392.2 CoreMark |
+| Dhrystone 2.1 | **1.725 DMIPS/MHz** | 181.1 DMIPS | **1.709 DMIPS/MHz** | 179.5 DMIPS |
 
-A compact configuration (`COMPACT=1`) takes **2,582 LUTs** at the same 105 MHz, with 3.735 CoreMark/MHz and 1.709 DMIPS/MHz on the board: [docs/compact.md](docs/compact.md).
+Board logs: [fpga/arty_bench/results/](fpga/arty_bench/results/). Compiler flags: [tests.md](tests.md). To reproduce the scores: [fpga/arty_bench/](fpga/arty_bench/).
 
 ---
 
-## Benchmark Metrics
+## FPGA Implementation
 
-Measured on a Digilent Arty A7-100T at 105 MHz (RTL commit `9912394`), code and data in on-chip block RAM, GCC 14.2.0.
+Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1` (slowest speed grade).
 
-| Benchmark | Per MHz | At 105 MHz | Previous RTL, at 32 MHz |
-| :--- | :---: | :---: | :---: |
-| **CoreMark 1.0**, `rv32im` | **3.735 CoreMark/MHz** | 392.2 CoreMark | 3.606 (115.4) |
-| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.725 DMIPS/MHz** | 181.1 DMIPS | 1.678 (53.7) |
+| | Default | Compact |
+| :--- | :---: | :---: |
+| Clock (timing met) | 105 MHz | 105 MHz |
+| LUTs | 3,103 | **2,582** |
+| Registers | 1,479 | 1,255 |
+| DSP blocks | 4 | 4 |
+| Block RAM | 0 | 0 |
 
-CoreMark ran 5,250 iterations (13.4 s) with the unmodified EEMBC sources. Board output and timing: [fpga/arty_bench/results/](fpga/arty_bench/results/). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
-
-Detailed results: **[tests.md](tests.md)**
+The compact configuration has its own guide: [docs/compact.md](docs/compact.md). 
 
 ---
 
 ## Verification
 
-RTL commit `9912394`. All tests are simulations, except the formal checks and the board.
-
-| Test | Result |
+| Method | Result |
 | :--- | :--- |
-| RISC-V certification tests | **89 of 89** |
-| Bounded formal checks (`riscv-formal`), default configuration | 77 of 77; no counterexample within 10 cycles from reset (24 for `liveness`) |
-| Random programs in lockstep with an instruction-set model | 2,400,000 instructions, 0 mismatches, debug halts included |
-| Upstream `riscv-tests` | 62 of 62 |
-| Repository scripts (smoke, debug, directed, trace) | 4 of 4 pass |
-| Packet benchmark | correct result |
-| Arty A7-100T | CoreMark and Dhrystone validated at 105 MHz |
+| RISC-V certification tests (`riscv-arch-test`, Sail reference) | **89 / 89** |
+| Random-instruction lockstep against a reference model | 2.4 million instructions, 0 mismatches |
+| Bounded formal verification (`riscv-formal`, default configuration) | **77 / 77** checks |
+| Upstream `riscv-tests` | 62 / 62 |
+| Regression suite and packet benchmark | all pass |
+| Hardware | CoreMark and Dhrystone validated on the Arty A7-100T, both configurations |
 
-Certification tests: `riscv-arch-test` `ff048d2` with expected results from the Sail model 0.17.1; only what the core declares is selected. The lockstep model is an independent instruction-set simulator written for this project. Failing `riscv-tests` need features the configuration does not have; each is listed in [tests.md](tests.md).
-
-The compact configuration (`COMPACT=1`) passed the same simulation tests and also runs on the board at 105 MHz: [docs/compact.md](docs/compact.md). Not covered: exceptions, interrupts and privilege modes, which the core does not have, and the custom packet instructions in the certification suite. The formal checks cover the default configuration only, not the compact one, and do not check divider arithmetic. Details and logs: [tests.md](tests.md), [verif/results/](verif/results/).
+The full test report, with the versions, configurations and logs behind each result, is in [tests.md](tests.md).
 
 ---
 

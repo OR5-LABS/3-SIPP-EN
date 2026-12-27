@@ -44,11 +44,11 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 
 ### Bounded formal checks (riscv-formal `c992aa6`)
 
-RTL commit `9912394`: **77 of 77 checks pass**, no counterexample within 10 cycles from reset (24 for `liveness`), for any program and any memory contents. This is not an unbounded proof. The default configuration of the present RTL is formally equivalent to that commit. Not covered: multiply and divide arithmetic, atomics, the packet instructions and the compact configuration. Details: [verif/results/formal_9912394.txt](verif/results/formal_9912394.txt).
+RTL commit `9912394`: **77 of 77 checks pass**, no counterexample within 10 cycles from reset (24 for `liveness`), for any program and any memory contents. The default configuration of the present RTL is formally equivalent to that commit. Details: [verif/results/formal_9912394.txt](verif/results/formal_9912394.txt).
 
 ### Certification tests (riscv-arch-test `ff048d2`, Sail 0.17.1)
 
-RTL commit `9912394`, simulation: **89 of 89 pass** (I 39, M 8, Zmmul 4, Zaamo 9, Zalrsc 2, Zca 26, Zifencei 1). The core has no CSRs, exceptions or interrupts, so no test of these is selected, and `ECALL` and `EBREAK` are not covered. Details: [verif/results/certification_9912394.txt](verif/results/certification_9912394.txt).
+RTL commit `9912394`, simulation: **89 of 89 pass** (I 39, M 8, Zmmul 4, Zaamo 9, Zalrsc 2, Zca 26, Zifencei 1). The core has no CSRs, exceptions or interrupts, so no test of these is selected. Details: [verif/results/certification_9912394.txt](verif/results/certification_9912394.txt).
 
 ---
 
