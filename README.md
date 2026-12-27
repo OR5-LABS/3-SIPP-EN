@@ -23,7 +23,7 @@ A compact **RV32IM** core written in SystemVerilog, built as a 3-stage in-order 
 | **ISA** | `RV32IM` base (with native decoding of RV32A and RV32C) |
 | **Microarchitecture** | 3-stage in-order (`F` → `X` → `W`), 128-entry BTB + 256-entry gshare + 8-entry return stack |
 | **Packet Engine** | In-pipeline `PEXT`, `CKSUM`, and match/LPM lookup tables (`MSET`/`MATCH`/`LPMSET`/`LPM`) |
-| **Privilege Modes** | Machine (M) — streamlined data-plane core (no CSR file or exception path) |
+| **Privilege Modes** | None: no CSRs, exceptions or interrupts. `ECALL` executes as a no-op; `EBREAK` halts the core in `RISCV_DEBUG` builds only |
 | **Bus Interfaces** | Native instruction and data ports for synchronous-read memory (address one cycle before data); no wait states, no AXI/AHB bridge |
 | **Debug** | Direct run-control port (`RISCV_DEBUG`): halt, resume, GPR read/write, EBREAK entry. No JTAG, single-step or memory access |
 | **Target FPGA** | Digilent Arty A7-100T |
