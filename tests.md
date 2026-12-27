@@ -6,7 +6,7 @@
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
 **Verification References:** `riscv-tests`, `riscv-arch-test` v2.7.4 and an RVFI trace monitor  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
-**Status:** RTL commit `9912394` passes all regression targets, 2.4 million instructions of random co-simulation, 62 of 62 applicable upstream `riscv-tests` in simulation, and CoreMark and Dhrystone on the board at 105 MHz. The current RISC-V certification tests have not been run on it yet; the `riscv-arch-test` v2.7.4 tables below are from older RTL.  
+**Status:** RTL commit `9912394` passes all regression targets, 2.4 million instructions of random co-simulation, 62 of 62 applicable upstream `riscv-tests` in simulation, and CoreMark and Dhrystone on the board at 105 MHz. It also passes the 89 current RISC-V certification tests that apply to it (unprivileged only). The `riscv-arch-test` v2.7.4 tables below are from older RTL.  
 
 ---
 
@@ -74,6 +74,10 @@ Tests skipped by the test harness represent documented microarchitectural design
 | `rv32mi/zicntr` | three_sipp_en_core has no CSR file and no exception path (rvfi_trap is tied to 0) |
 
 ---
+
+### Certification tests (riscv-arch-test `ff048d2`, Sail 0.17.1)
+
+RTL commit `9912394`, simulation: **89 of 89 pass** (I 39, M 8, Zmmul 4, Zaamo 9, Zalrsc 2, Zca 26, Zifencei 1). The core has no CSRs, exceptions or interrupts, so no test of these is selected, and `ECALL` and `EBREAK` are not covered. Details: [verif/results/certification_9912394.txt](verif/results/certification_9912394.txt).
 
 ### riscv-arch-test (v2.7.4)
 

@@ -1,0 +1,29 @@
+Certification tests, 3-SIPP-EN
+RTL: commit 9912394, hash edb32ad68ebd9ea6
+Suite: riscv-arch-test ff048d2, expected values from the Sail RISC-V model 0.17.1
+Compiler: xPack riscv-none-elf-gcc 15.2.0-1. Simulator: Verilator 5.036
+
+Declared: I, M (with Zmmul), A (Zaamo, Zalrsc), C (Zca), Zifencei. Loads and stores may be
+misaligned. Not declared: Zicsr, Zicntr, interrupts and privileged features, which this core does
+not have. The description format also needs a privilege level ("Sm"); no privileged test is selected.
+
+rv32i/I                      39/39
+rv32i/M                      8/8
+rv32i/Zaamo                  9/9
+rv32i/Zalrsc                 2/2
+rv32i/Zca                    26/26
+rv32i/Zifencei               1/1
+rv32i/Zmmul                  4/4
+TOTAL 89/89 passed
+
+Selection checked: 89 selected, compiled and run; no vector (V, Zv*) test is among them.
+
+What the count does not cover:
+- Exceptions, interrupts and CSRs: no such test is selected. None of the 89 programs executes a
+  SYSTEM instruction, so none passes because the core ignores those instructions.
+- RV32I also defines ECALL and EBREAK, which must transfer control to the execution environment.
+  This core retires ECALL as a no-op, and EBREAK only stops the core in builds with the debug
+  port. The suite has no unprivileged test for them, so 89/89 does not show full RV32I behaviour.
+- The custom-0 packet instructions and the run-control port have no tests in this suite.
+
+Control: a copy of the RTL in which SC.W always reports success fails Zalrsc-sc.w (88/89).
