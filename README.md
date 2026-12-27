@@ -69,6 +69,25 @@ Detailed results: **[tests.md](tests.md)**
 
 ---
 
+## Verification
+
+RTL commit `9912394`. All tests are simulations except the last line.
+
+| Test | Result |
+| :--- | :--- |
+| RISC-V certification tests | **89 of 89** |
+| Random programs in lockstep with an instruction-set model | 2,400,000 instructions, 0 mismatches, debug halts included |
+| Upstream `riscv-tests` | 62 of 62 |
+| Repository scripts (smoke, debug, directed, trace) | 4 of 4 pass |
+| Packet benchmark | correct result |
+| Arty A7-100T | CoreMark and Dhrystone validated at 105 MHz |
+
+Certification tests: `riscv-arch-test` `ff048d2` with expected results from the Sail model 0.17.1; only what the core declares is selected. The lockstep model is an independent instruction-set simulator written for this project. Failing `riscv-tests` need features the configuration does not have; each is listed in [tests.md](tests.md).
+
+The compact configuration (`COMPACT=1`) passed the same tests and also runs on the board at 105 MHz: [docs/compact.md](docs/compact.md). Not covered: exceptions, interrupts and privilege modes, which the core does not have, and the custom packet instructions in the certification suite. Formal checks with `riscv-formal` are in progress and not counted here. Details and logs: [tests.md](tests.md), [verif/results/](verif/results/).
+
+---
+
 ## Requirements
 
 | Tool | Version | Purpose |
