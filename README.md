@@ -42,12 +42,11 @@
 
 ## Features
 
-- **3-Stage In-Order Pipeline:** `F → X → W` with X-result bypassing; packet units work in W on bypassed operands, so they never wait for a preceding load
-- **In-Pipeline Packet Engine:** Hardware packet operations (`PEXT` header field extraction from a network-order or as-loaded word, `CKSUM` 16-bit Internet checksum folding, and `MSET`/`MATCH`/`LPMSET`/`LPM` hardware lookup tables) executed directly in the datapath
-- **Extended Instruction Support:** RV32IM base with native execution of RV32A atomics and RV32C compressed instructions
-- **Hardware-Resolved Misalignment:** Built-in 2-beat memory FSM for unaligned halfword and word loads/stores without trapping
-- **RISC-V Debug & RVFI:** Integrated direct debug interface (halt, abstract GPR read/write, resume) and RISC-V Formal Interface (RVFI) retirement trace port
-- **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, simulated with Verilator and run on the Digilent Arty A7-100T
+- **No waiting after loads:** the packet units work in the last stage on forwarded operands, so they never wait for a preceding load
+- **Header fields in either byte order:** `PEXT` extracts from a network-order or an as-loaded word
+- **Misaligned loads and stores** complete in hardware as two memory accesses, without a trap
+- **Verification port:** RISC-V Formal Interface (RVFI) retirement trace
+- **Plain SystemVerilog** without proprietary IP
 
 ---
 
@@ -76,7 +75,7 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 | DSP blocks | 4 | 4 |
 | Block RAM | 0 | 0 |
 
-The compact configuration has its own guide: [docs/compact.md](docs/compact.md). 
+The compact configuration has its own guide: [docs/compact.md](docs/compact.md).
 
 ---
 
@@ -102,29 +101,13 @@ The full test report, with the versions, configurations and logs behind each res
 | **Verilator** | 5.018 or later | Cycle-accurate RTL simulation |
 | **Python** | 3.10 or later | Hex image conversion |
 | **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling firmware and test programs |
-| **Vivado** | 2023.2 *(optional)* | FPGA synthesis and implementation for Digilent Arty A7-100T (xc7a100tcsg324-1) |
+| **Vivado** | 2023.2 *(optional)* | FPGA builds |
 
 Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 
 ---
 
 ## Build & Test
-
-A single top-level **Makefile** covers the most common workflows. For fine-grained control every action is also available directly through the shell runners.
-
-### Makefile targets
-
-```bash
-make              # compile RTL + run self-checking smoke test
-make debug        # direct Debug-Module check (positive + negative)
-make directed     # directed tests, including halt/resume stress
-make rvfi         # RISC-V Formal Interface trace self-check
-make test         # full regression battery checked against tests/expected.txt
-make clean        # remove simulation and build artifacts
-make help         # list all targets
-```
-
-### All shell actions
 
 ```bash
 ./build.sh            # smoke test: ALU, packet-engine instructions, memory
@@ -134,9 +117,9 @@ make help         # list all targets
 ./run_tests.sh        # full regression battery checked against tests/expected.txt
 ```
 
-Every action exits non-zero if the testbench reports `FAIL`, `TIMEOUT`, `MISMATCH`, or does not print its `PASS` verdict.
+`make` runs the smoke test; `make help` lists the shortcuts for the other scripts.
 
-For in depth results and per-test details: **[tests.md](tests.md)**.
+Every script exits non-zero unless the test prints its `PASS` verdict.
 
 ---
 
@@ -144,12 +127,6 @@ For in depth results and per-test details: **[tests.md](tests.md)**.
 
 ```
 3-SIPP-EN/
-├── Makefile                    top-level build & test entry point
-├── build.sh                    Verilator smoke build & test driver
-├── run_debug.sh                Debug-Module verification driver
-├── run_rvfi.sh                 RVFI retirement verification driver
-├── run_tests.sh                regression runner (checks against tests/expected.txt)
-├── tests.md                    verification and test report
 ├── rtl/
 │   ├── three_sipp_fetch.sv     fetch, branch prediction, compressed-instruction alignment
 │   ├── three_sipp_div.sv       iterative divider
