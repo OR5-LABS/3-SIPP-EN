@@ -86,7 +86,7 @@ The compact configuration has its own guide: [docs/compact.md](docs/compact.md).
 | :--- | :--- |
 | RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **89 / 89** |
 | Random-instruction lockstep against a reference model | 2.4 million instructions, 0 mismatches |
-| Bounded formal verification (`riscv-formal`, default configuration) | **77 / 77** checks |
+| Bounded formal verification (`riscv-formal`) | **77 / 77** checks in each configuration |
 | Upstream `riscv-tests` | 62 / 62 |
 | Regression suite and packet benchmark | all pass |
 | Hardware | CoreMark and Dhrystone validated on the Arty A7-100T, both configurations |

@@ -16,7 +16,7 @@ port, not of the core. It also replaces the arithmetic of multiply and divide by
 alternative operations. With the formal option off the copy is identical to the RTL.
 
 Not covered: the arithmetic of multiply and divide; atomics; the custom-0 packet instructions; the
-run-control port; the compact configuration (COMPACT=1). The check that an all-zero instruction
+run-control port; the compact configuration (COMPACT=1): see formal_compact.txt. The check that an all-zero instruction
 traps (ill) does not apply: this core has no traps and ignores undefined instructions.
 
 Two divides in a row, the second at the checked cycle, are reachable at this depth.

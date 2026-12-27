@@ -24,6 +24,7 @@ Every test run on the present core. "Formal" means that the checked property hol
 | Packet benchmark: checksum, and classification and routing of 64 packets | simulation | correct; 853 and 1,650 cycles |  |
 | `riscv-formal`: consistency, instructions, `liveness` | formal | 77 of 77 within 10 cycles (24 for `liveness`) | [formal_9912394.txt](verif/results/formal_9912394.txt) |
 | Present default RTL equals the formally checked commit | formal | 12,889 of 12,889 points proven |  |
+| Planted bug, same formal check | formal | found; the unmodified core passes | |
 | CoreMark and Dhrystone at 105 MHz | board | validated | [results](fpga/arty_bench/results/) |
 | **Compact configuration** |  |  |  |
 | RISC-V architecture tests | simulation | 89 of 89 |  |
@@ -32,6 +33,7 @@ Every test run on the present core. "Formal" means that the checked property hol
 | Upstream `riscv-tests` | simulation | 62 of 62 |  |
 | Divider unit against C arithmetic | simulation | 4,000,676 divides, 0 wrong |  |
 | Default configuration unchanged by the compact option | netlist comparison | 1,821 end points, 0 different |  |
+| `riscv-formal`: consistency, instructions, `liveness` | formal | 77 of 77 within 10 cycles (24 for `liveness`); divides also at 13 | [formal_compact.txt](verif/results/formal_compact.txt) |
 | Shared atomic comparator | formal | proven for any number of cycles | [formal_compact_units.txt](verif/results/formal_compact_units.txt) |
 | Packet benchmark | simulation | same result and cycle counts as the default |  |
 | CoreMark and Dhrystone at 105 MHz | board | validated | [compact](fpga/arty_bench/results/compact/) |
