@@ -25,6 +25,7 @@ The family's networking core: a packet engine alongside a small in-order pipelin
 - Branch predictor: 128-entry two-way BTB, 256-entry gshare, 8-entry return stack. A misprediction costs two cycles.
 - Divider: two quotient bits per cycle after aligning the dividend, so small quotients finish early.
 - Packet units in W, with bypassed operands.
+- `COMPACT=1` builds a smaller version with the same instructions; see `compact.md`.
 
 ## Build and test
 

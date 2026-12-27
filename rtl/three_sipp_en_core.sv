@@ -31,7 +31,16 @@ module three_sipp_en_core
   parameter logic [XLEN-1:0] RESET_PC    = 32'h0000_0000,
   parameter bit              BPRED       = 1'b1,
   parameter int unsigned     BHT_BITS    = 8,
-  parameter int unsigned     BTB_BITS    = 7
+  parameter int unsigned     BTB_BITS    = 7,
+  // COMPACT=1 selects the small version of every unit below; same instructions, fewer LUTs.
+  // Each can also be set alone (see three_sipp_fetch and three_sipp_div).
+  parameter bit              COMPACT     = 1'b0,
+  parameter int unsigned     BTB_TAG     = COMPACT ? 10 : 0,
+  parameter int unsigned     BTB_TGT     = COMPACT ? 16 : 0,
+  parameter bit              BTB_VRAM    = COMPACT,
+  parameter bit              DIV_ALIGN   = !COMPACT,
+  parameter bit              DIV_STEP2   = !COMPACT,
+  parameter bit              AMO_SHARE   = COMPACT  // one comparator for AMOMIN/MAX(U)
 )(
   input  logic              clk,
   input  logic              rst,
@@ -112,7 +121,8 @@ module three_sipp_en_core
   logic [XLEN-1:0] upd_target, x_seq;
 
   three_sipp_fetch #(.RESET_PC(RESET_PC), .RVC(1'b1), .BPRED(BPRED),
-                     .BHT_BITS(BHT_BITS), .BTB_BITS(BTB_BITS)) u_fetch (
+                     .BHT_BITS(BHT_BITS), .BTB_BITS(BTB_BITS),
+                     .BTB_TAG(BTB_TAG), .BTB_TGT(BTB_TGT), .BTB_VRAM(BTB_VRAM)) u_fetch (
     .clk, .rst, .imem_addr, .imem_rdata,
     .hold(x_stall), .freeze(dbg_freeze), .rdr(rdr_q), .rdr_tgt(rdr_tgt_q), .f_pc,
     .x_valid(fx_valid), .x_pc, .x_instr, .x_comp, .x_csr_ok, .x_ptaken, .x_ptarget,
@@ -264,7 +274,7 @@ module three_sipp_en_core
   // ---- divider --------------------------------------------------------------
   logic            div_start, div_busy, div_done;
   logic [XLEN-1:0] div_result;
-  three_sipp_div u_div (.clk, .rst, .start(div_start), .is_signed(!funct3[0]), .is_rem(funct3[1]),
+  three_sipp_div #(.ALIGN(DIV_ALIGN), .STEP2(DIV_STEP2)) u_div (.clk, .rst, .start(div_start), .is_signed(!funct3[0]), .is_rem(funct3[1]),
     .a(op1), .b(op2), .busy(div_busy), .done(div_done), .result(div_result));
   wire x_div = x_v && is_div;
   logic div_run;                       // the divide in X has been started
@@ -413,7 +423,10 @@ module three_sipp_en_core
   end
 
   logic [XLEN-1:0] amo_res;
-  always_comb unique case (w_amo_f5)
+  // AMO_SHARE: w0 < rs2, signed unless funct5[3]; MAX (funct5[2]) takes the other one
+  wire amo_lt   = {w0_q[31] ^ !w_amo_f5[3], w0_q[30:0]} < {w_opb[31] ^ !w_amo_f5[3], w_opb[30:0]};
+  always_comb if (AMO_SHARE && w_amo_f5[4]) amo_res = (amo_lt ^ w_amo_f5[2]) ? w0_q : w_opb;
+  else unique case (w_amo_f5)
     5'b00000: amo_res = w0_q + w_opb;
     5'b00100: amo_res = w0_q ^ w_opb;
     5'b01100: amo_res = w0_q & w_opb;
