@@ -6,7 +6,7 @@
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
 **Verification References:** `riscv-tests`, `riscv-arch-test` v2.7.4 and an RVFI trace monitor  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
-**Status:** the current RTL (synchronous memory) passes all regression targets, random co-simulation and the applicable upstream `riscv-tests` in simulation. `riscv-arch-test` and the FPGA measurements below are from the previous RTL and have not been repeated.  
+**Status:** RTL commit `9912394` passes all regression targets, 2.4 million instructions of random co-simulation, 62 of 62 applicable upstream `riscv-tests` in simulation, and CoreMark and Dhrystone on the board at 105 MHz. The current RISC-V certification tests have not been run on it yet; the `riscv-arch-test` v2.7.4 tables below are from older RTL.  
 
 ---
 
@@ -100,14 +100,14 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 ### 1. Measured Industry Benchmarks (FPGA, Arty A7-100T)
 
-Measured on a Digilent Arty A7-100T at 85 MHz (RTL commit `7c98a84`), code and data in on-chip block RAM, GCC 14.2.0.
+Measured on a Digilent Arty A7-100T at 105 MHz (RTL commit `9912394`), code and data in on-chip block RAM, GCC 14.2.0.
 
-| Benchmark | Per MHz | At 85 MHz | Previous RTL, at 32 MHz |
+| Benchmark | Per MHz | At 105 MHz | Previous RTL, at 32 MHz |
 | :--- | :---: | :---: | :---: |
-| **CoreMark 1.0**, `rv32im` | **3.727 CoreMark/MHz** | 316.8 CoreMark | 3.606 (115.4) |
-| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.704 DMIPS/MHz** | 144.8 DMIPS | 1.678 (53.7) |
+| **CoreMark 1.0**, `rv32im` | **3.735 CoreMark/MHz** | 392.2 CoreMark | 3.606 (115.4) |
+| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.725 DMIPS/MHz** | 181.1 DMIPS | 1.678 (53.7) |
 
-CoreMark ran 4,250 iterations (13.4 s) with the unmodified EEMBC sources. Board output and timing: [fpga/arty_bench/results/](fpga/arty_bench/results/). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). scores built with other flags or memory systems are not directly comparable.
+CoreMark ran 5,250 iterations (13.4 s) with the unmodified EEMBC sources. Board output and timing: [fpga/arty_bench/results/](fpga/arty_bench/results/). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). scores built with other flags or memory systems are not directly comparable.
 
 Toolchain: GCC 14.2.0. Compiler flags:
 
@@ -139,7 +139,7 @@ Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](f
 | **LR, SC** | 1 cycle | result available like a load's |
 | **AMO** | 3 cycles | read, write, complete |
 | **Store** | 1 cycle | address, data and byte enables leave X |
-| **Divide, remainder** | 5 to 36 cycles | one quotient bit per cycle from the dividend's top set bit |
+| **Divide, remainder** | up to 20 cycles (design value) | two quotient bits per cycle, dividend aligned to the divisor first |
 | **Packet instructions** | 1 cycle | operands bypassed in W; dependents other than packet instructions wait one cycle |
 
 ### Microarchitectural Disclosures & Pipeline Hazards
@@ -150,17 +150,17 @@ Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](f
 
 ## 6. Physical FPGA Implementation & Resource Characterization (Digilent Arty A7-100T)
 
-> Core alone, from the 85 MHz implementation of the benchmark design. RTL commit `7c98a84`.
+> Core alone, from the 105 MHz implementation of the benchmark design. RTL commit `9912394`.
 
 Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`):
 
 | Resource Metric | Hardware Allocation | Utilization Details | Fits Target |
 | :--- | :---: | :--- | :---: |
-| **Slice LUTs** | **2,772** | 2,534 Logic, 238 Memory LUTs / LUTRAM | **PASS** |
-| **Flip-Flops (Registers)** | **1,251** | Dedicated sequential registers | **PASS** |
+| **Slice LUTs** | **3,103** | 2,865 Logic, 238 Memory LUTs / LUTRAM | **PASS** |
+| **Flip-Flops (Registers)** | **1,479** | Dedicated sequential registers | **PASS** |
 | **DSP Slices (DSP48E1)** | **4** | Dedicated DSP hardware multiply/accumulate blocks | **PASS** |
 | **Block RAM (BRAM)** | **0** | Embedded Block RAM allocation | **PASS** |
-| **Total LUT Utilization** | **4.4%** | Percentage of available Artix-7 100T resources | **PASS** |
+| **Total LUT Utilization** | **4.9%** | Percentage of available Artix-7 100T resources | **PASS** |
 
 ---
 
