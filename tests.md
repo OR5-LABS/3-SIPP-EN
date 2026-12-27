@@ -34,6 +34,7 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 | `build.sh` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, and memory transactions. | 1 PASS line(s) | `0` | **PASS** |
 | `run_debug.sh` | **RISC-V Debug Module Run-Control** | In-system debug: halt, abstract GPR read/write, memory access, resume, plus negative error handling. | 2 PASS line(s) | `0` | **PASS** |
 | `run_rvfi.sh` | **Formal Interface Monitor** | Step-by-step validation of architectural retirement state conforming to the RVFI specification. | 2 PASS line(s) | `0` | **PASS** |
+| `run_directed.sh` | **Directed tests** | One program per defect found by random co-simulation, certification or review | 4 PASS line(s) | `0` | **PASS** |
 
 ---
 
