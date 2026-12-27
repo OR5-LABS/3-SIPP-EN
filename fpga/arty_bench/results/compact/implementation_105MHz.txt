@@ -1,0 +1,5 @@
+RTL commit a402aa7, COMPACT=1, xc7a100tcsg324-1, Vivado 2023.2, 105 MHz
+RESULT clk=105MHz mode=full WNS=0.006 WHS=0.039
+|    Instance    |         Module         | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
+| arty_top       |                  (top) |       2642 |       2483 |     159 |    0 | 1390 |     24 |      0 |          4 |
+|     u_core     |     three_sipp_en_core |       2582 |       2423 |     159 |    0 | 1255 |      0 |      0 |          4 |

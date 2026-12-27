@@ -13,7 +13,15 @@ custom instructions and interfaces. The default, `COMPACT=0`, is the full-speed 
 | Packet benchmark, simulation (checksum / 64 packets) | 853 / 1,650 cycles | 853 / 1,650 cycles |
 | Divide, quotient bits per cycle | 2, first bit aligned | 1, only leading zeros of the dividend skipped |
 
-The compact core has not been measured on the board yet; the default has (see `README.md`).
+## On the board
+
+Arty A7-100T (-1), full-effort build of commit `a402aa7`, timing met at 105 MHz (WNS +0.006 ns). Logs: [fpga/arty_bench/results/compact](../fpga/arty_bench/results/compact).
+
+| 105 MHz | Default (`9912394`) | Compact (`a402aa7`) |
+|---|---|---|
+| Core LUTs / registers / DSP | 3,103 / 1,479 / 4 | **2,582 / 1,255 / 4** |
+| CoreMark/MHz, `rv32im` | 3.735 | 3.735 (392.2 CoreMark, 13.4 s) |
+| DMIPS/MHz | 1.725 | 1.709 (179.5 DMIPS) |
 
 ## What changes
 

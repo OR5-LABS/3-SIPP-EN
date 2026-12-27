@@ -50,6 +50,8 @@ Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-
 | **Core** (`RV32IM` + packet engine) | 3,103 | 1,479 | 0 | 4 |
 | Whole benchmark design (core, 96 KB RAM, UART) | 3,164 | 1,614 | 24 | 4 |
 
+A compact configuration (`COMPACT=1`) takes **2,582 LUTs** at the same 105 MHz, with 3.735 CoreMark/MHz and 1.709 DMIPS/MHz on the board: [docs/compact.md](docs/compact.md).
+
 ---
 
 ## Benchmark Metrics
