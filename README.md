@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/CoreMark%2FMHz-3.74-0969da" alt="CoreMark/MHz"/>
   <img src="https://img.shields.io/badge/DMIPS%2FMHz-1.72-0969da" alt="DMIPS/MHz"/>
   <img src="https://img.shields.io/badge/Artix--7-105%20MHz-0969da" alt="Artix-7 clock"/>
-  <img src="https://img.shields.io/badge/Certification-89%2F89-2ea44f" alt="Certification"/>
+  <img src="https://img.shields.io/badge/riscv--arch--test-89%2F89-2ea44f" alt="riscv-arch-test"/>
   <img src="https://img.shields.io/badge/License-MIT-lightgrey" alt="License"/>
 </p>
 
@@ -84,7 +84,7 @@ The compact configuration has its own guide: [docs/compact.md](docs/compact.md).
 
 | Method | Result |
 | :--- | :--- |
-| RISC-V certification tests (`riscv-arch-test`, Sail reference) | **89 / 89** |
+| RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **89 / 89** |
 | Random-instruction lockstep against a reference model | 2.4 million instructions, 0 mismatches |
 | Bounded formal verification (`riscv-formal`, default configuration) | **77 / 77** checks |
 | Upstream `riscv-tests` | 62 / 62 |
@@ -149,7 +149,7 @@ For in depth results and per-test details: **[tests.md](tests.md)**.
 ├── run_debug.sh                Debug-Module verification driver
 ├── run_rvfi.sh                 RVFI retirement verification driver
 ├── run_tests.sh                regression runner (checks against tests/expected.txt)
-├── tests.md                    comprehensive verification & test report
+├── tests.md                    verification and test report
 ├── rtl/
 │   ├── three_sipp_fetch.sv     fetch, branch prediction, compressed-instruction alignment
 │   ├── three_sipp_div.sv       iterative divider

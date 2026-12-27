@@ -1,0 +1,4 @@
+Separate proof of the shared unit, compact configuration, RTL 3813928 (k-induction, any number of cycles):
+  AMO_SHARE  the result of every atomic operation equals the reference            proven
+  Control: with a wrong selection planted for the maximum, a counterexample from reset was found.
+Divider: 4,000,676 divides of the real unit compared with C, 0 wrong. This is simulation, not a proof.
