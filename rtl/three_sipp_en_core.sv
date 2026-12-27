@@ -475,8 +475,14 @@ module three_sipp_en_core
   logic [15:0] ma_key [0:3], ma_act [0:3], lpm_nh [0:3];
   logic [31:0] lpm_pfx [0:3], lpm_msk [0:3];
   logic [5:0]  lpm_len [0:3];
+  // lpm_beats[i][j]: slot i is preferred over slot j (longer prefix, or equal and i < j).
+  // Kept up to date by LPMSET, so that LPM compares no lengths.
+  logic [3:0]  lpm_beats [0:3];
   wire  [5:0]  set_len = (wb[5:0] > 6'd32) ? 6'd32 : wb[5:0];
   wire  [31:0] set_msk = ~(32'hFFFF_FFFF >> set_len);           // the top set_len bits
+  logic [3:0]  set_wins;                                        // the new entry against slot i
+  always_comb for (int i = 0; i < 4; i++)
+    set_wins[i] = (set_len > lpm_len[i]) || (set_len == lpm_len[i] && w_f7lo < 2'(i));
   always_ff @(posedge clk) begin
     if (rst) begin
       ma_valid <= '0; lpm_valid <= '0;
@@ -487,18 +493,27 @@ module three_sipp_en_core
       if (w_f3 == 3'd4) begin
         lpm_valid[w_f7lo] <= 1'b1; lpm_pfx[w_f7lo] <= wa & set_msk; lpm_msk[w_f7lo] <= set_msk;
         lpm_len[w_f7lo] <= set_len; lpm_nh[w_f7lo] <= wb[31:16];
+        for (int i = 0; i < 4; i++) if (w_f7lo != 2'(i)) begin
+          lpm_beats[w_f7lo][i] <=  set_wins[i];
+          lpm_beats[i][w_f7lo] <= !set_wins[i];
+        end
       end
     end
   end
+  logic [3:0]  ma_m, ma_win, lpm_m, lpm_win;
   logic [16:0] ma_hit, lpm_hit;
-  logic [5:0]  lpm_best;
   always_comb begin
-    ma_hit = '0; lpm_hit = '0; lpm_best = '0;
-    for (int i = 3; i >= 0; i--) begin
-      if (ma_valid[i] && ma_key[i] == wa[15:0]) ma_hit = {1'b1, ma_act[i]};
-      if (lpm_valid[i] && ((wa & lpm_msk[i]) == lpm_pfx[i]) && (lpm_len[i] >= lpm_best)) begin
-        lpm_hit = {1'b1, lpm_nh[i]}; lpm_best = lpm_len[i];
-      end
+    ma_hit = '0; lpm_hit = '0;
+    for (int i = 0; i < 4; i++) begin
+      ma_m[i]  = ma_valid[i]  && (ma_key[i] == wa[15:0]);
+      lpm_m[i] = lpm_valid[i] && ((wa & lpm_msk[i]) == lpm_pfx[i]);
+    end
+    ma_win = ma_m & (~ma_m + 4'd1);                             // lowest matching slot
+    for (int i = 0; i < 4; i++) begin
+      lpm_win[i] = lpm_m[i];
+      for (int j = 0; j < 4; j++) if (j != i && lpm_m[j] && lpm_beats[j][i]) lpm_win[i] = 1'b0;
+      ma_hit  |= {17{ma_win[i]}}  & {1'b1, ma_act[i]};
+      lpm_hit |= {17{lpm_win[i]}} & {1'b1, lpm_nh[i]};
     end
   end
   always_comb unique case (w_f3)

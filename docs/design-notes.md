@@ -46,7 +46,7 @@ Expected results, checked by `run_tests.sh` (FAIL lines are deliberate negative 
 | `build.sh` | 0 | 1 | 0 |
 | `run_debug.sh` | 0 | 2 | 0 |
 | `run_rvfi.sh` | 0 | 2 | 2 |
-| `run_directed.sh` | 0 | 3 | 0 |
+| `run_directed.sh` | 0 | 4 | 0 |
 
 ## Known limitations
 
