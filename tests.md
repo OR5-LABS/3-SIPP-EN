@@ -150,18 +150,17 @@ Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](f
 
 ## 6. Physical FPGA Implementation & Resource Characterization (Digilent Arty A7-100T)
 
-> Measured on the RTL **before** the synchronous-memory rework (falling-edge block RAM,
-> pipeline and predictor as of 26 December 2026). The current RTL has not been measured on the board yet.
+> Core alone, from the 85 MHz implementation of the benchmark design. RTL commit `7c98a84`.
 
 Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`):
 
 | Resource Metric | Hardware Allocation | Utilization Details | Fits Target |
 | :--- | :---: | :--- | :---: |
-| **Slice LUTs** | **2,996** | 2,948 Logic, 48 Memory LUTs / LUTRAM | **PASS** |
-| **Flip-Flops (Registers)** | **854** | Dedicated sequential registers | **PASS** |
-| **DSP Slices (DSP48E1)** | **12** | Dedicated DSP hardware multiply/accumulate blocks | **PASS** |
+| **Slice LUTs** | **2,772** | 2,534 Logic, 238 Memory LUTs / LUTRAM | **PASS** |
+| **Flip-Flops (Registers)** | **1,251** | Dedicated sequential registers | **PASS** |
+| **DSP Slices (DSP48E1)** | **4** | Dedicated DSP hardware multiply/accumulate blocks | **PASS** |
 | **Block RAM (BRAM)** | **0** | Embedded Block RAM allocation | **PASS** |
-| **Total LUT Utilization** | **4.7%** | Percentage of available Artix-7 100T resources | **PASS** |
+| **Total LUT Utilization** | **4.4%** | Percentage of available Artix-7 100T resources | **PASS** |
 
 ---
 
