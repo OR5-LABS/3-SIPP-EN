@@ -199,7 +199,7 @@ module three_sipp_en_core
       end
       OP_FENCE: begin is_fencei = (funct3 == 3'b001); legal = (funct3[2:1] == 2'b00); end
       OP_SYSTEM: begin
-        is_ebreak = (x_instr[31:20] == 12'h001) && (funct3 == 3'b000);   // enters debug mode only
+        is_ebreak = (x_instr[31:7] == {12'h001, 13'd0});   // enters debug mode only; rd and rs1 must be zero
       end
       default: legal = 1'b0;
     endcase

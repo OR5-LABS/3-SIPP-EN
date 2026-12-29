@@ -17,15 +17,23 @@ $VERILATOR -I"$G" -Irtl --top tb_three_sipp_en --Mdir sim/v_directed -o ../tb_di
   rtl/three_sipp_en_core.sv rtl/three_sipp_en_soc.sv tb/tb_three_sipp_en.sv > sim/build_directed.log 2>&1 \
   || { tail -20 sim/build_directed.log; echo "directed: build FAILED"; exit 1; }
 bad=0
-for t in undef_nop cksum_carry tables; do
+for t in undef_nop undef_rvc undef_system cksum_carry tables; do
   b=programs/build/dir_$t
-  "$TCP-gcc" -march=rv32im_zicsr -mabi=ilp32 -nostdlib -nostartfiles -Wl,--no-relax -T shared/sw/link.ld sw/directed/$t.S -o $b.elf
+  march=rv32im_zicsr; [ $t = undef_rvc ] && march=rv32imac_zicsr
+  "$TCP-gcc" -march=$march -mabi=ilp32 -nostdlib -nostartfiles -Wl,--no-relax -T shared/sw/link.ld sw/directed/$t.S -o $b.elf
   "$TCP-objcopy" -O binary -j .text $b.elf $b.bin
   python3 shared/sw/bin2hex.py $b.bin $b.hex > /dev/null
   # through a file: "sim | grep -q" would kill the simulator early and fail under pipefail
   ./sim/tb_directed +IMEM="$PWD/$b.hex" +MAXCYC=100000 > sim/dir_$t.log 2>&1 || true
   if grep -q '^\[TB\] PASS$' sim/dir_$t.log; then echo "directed $t: PASS"; else echo "directed $t: FAIL"; bad=1; fi
 done
+# EBREAK halts in a debug build; the same code with a register field that is not zero does not
+$VERILATOR -DRISCV_DEBUG -I"$G" -Irtl --top tb_three_sipp_en_ebreak --Mdir sim/v_ebreak -o ../tb_ebreak \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_regfile.sv" "$G/three_sipp_esr_immgen.sv" \
+  "$G/three_sipp_esr_rvc.sv" "$G/three_sipp_esr_csr.sv" rtl/three_sipp_fetch.sv rtl/three_sipp_div.sv rtl/three_sipp_alu.sv \
+  rtl/three_sipp_en_core.sv tb/tb_three_sipp_en_ebreak.sv > sim/build_ebreak.log 2>&1 || { tail -20 sim/build_ebreak.log; echo "ebreak: build FAILED"; exit 1; }
+r=$(./sim/tb_ebreak 2>&1 | grep '^EBREAK:' || true); echo "directed undef_ebreak: ${r#EBREAK: }"
+[[ "$r" == "EBREAK: PASS"* ]] || bad=1
 # halt/resume at random moments (debug build)
 $VERILATOR -DRISCV_DEBUG -I"$G" -Irtl --top tb_three_sipp_en_halt --Mdir sim/v_halt -o ../tb_halt \
   "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_regfile.sv" "$G/three_sipp_esr_immgen.sv" \
