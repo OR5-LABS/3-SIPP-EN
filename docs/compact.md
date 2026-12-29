@@ -3,6 +3,8 @@
 `three_sipp_en_core #(.COMPACT(1))` is a smaller version of the core with the same instructions,
 custom instructions and interfaces. The default, `COMPACT=0`, is the full-speed core.
 
+Synthesis and quick builds at commit `a402aa7`:
+
 | | Default | Compact |
 |---|---|---|
 | Core LUTs, quick place and route | 3,131 | **2,584** (-17%) |
@@ -15,12 +17,12 @@ custom instructions and interfaces. The default, `COMPACT=0`, is the full-speed 
 
 ## On the board
 
-Arty A7-100T (-1), full-effort build of commit `a402aa7`, timing met at 105 MHz (WNS +0.006 ns). Logs: [fpga/arty_bench/results/compact](../fpga/arty_bench/results/compact).
+Arty A7-100T (-1), full-effort build of commit `1018c9a`, timing met at 105 MHz (WNS +0.405 ns). Logs: [fpga/arty_bench/results/compact](../fpga/arty_bench/results/compact).
 
-| 105 MHz | Default (`9912394`) | Compact (`a402aa7`) |
+| 105 MHz | Default | Compact |
 |---|---|---|
-| Core LUTs / registers / DSP | 3,103 / 1,479 / 4 | **2,582 / 1,255 / 4** |
-| CoreMark/MHz, `rv32im` | 3.735 | 3.735 (392.2 CoreMark, 13.4 s) |
+| Core LUTs / registers / DSP | 3,153 / 1,486 / 4 | **2,644** / 1,276 / 4 |
+| CoreMark/MHz, `rv32im` | 3.735 | 3.735 (392.2 CoreMark) |
 | DMIPS/MHz | 1.725 | 1.709 (179.5 DMIPS) |
 
 ## What changes
@@ -72,15 +74,15 @@ V is `BTB_VRAM=1`. LUT counts of `u_fetch` include logic that synthesis moved in
 
 ## Checks
 
-Default (`COMPACT=0`): the synthesised netlist has the same registers, memories and ports as commit
+Default (`COMPACT=0`), at commit `a402aa7`: the synthesised netlist has the same registers, memories and ports as commit
 `56f707d`, each fed by the same logic (1,821 end points compared, 0 different; only generated wire
 names differ). 400,000 random instructions in lockstep and all repository tests pass.
 
-Compact (`COMPACT=1`), in simulation:
+Compact (`COMPACT=1`), in simulation, at commit `1018c9a`:
 
-- 2.4 million random instructions in lockstep with an instruction-set model, 400,000 of them with
+- 7,200,000 random instructions in lockstep with an instruction-set model, 1,200,000 of them with
   debug halts
-- 1.2 million more with 2-bit tags and 6-bit targets, which makes false BTB hits frequent
+- at commit `a402aa7` also 1.2 million with 2-bit tags and 6-bit targets, which makes false BTB hits frequent
 - riscv-tests 62 of 62; certification tests (`verif/`) 89 of 89; all repository tests; packet benchmark
 
 ## Use

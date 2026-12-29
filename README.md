@@ -33,7 +33,7 @@
 | **ISA** | `RV32IM` base (with native decoding of RV32A and RV32C) |
 | **Microarchitecture** | 3-stage in-order (`F` → `X` → `W`), 128-entry BTB + 256-entry gshare + 8-entry return stack |
 | **Packet Engine** | In-pipeline `PEXT`, `CKSUM`, and match/LPM lookup tables (`MSET`/`MATCH`/`LPMSET`/`LPM`) |
-| **Privilege Modes** | None: no CSRs, exceptions or interrupts. `ECALL` executes as a no-op; `EBREAK` halts the core in `RISCV_DEBUG` builds only |
+| **Privilege Modes** | None: no CSRs, exceptions or interrupts. Undefined codes, `ECALL`, `MRET`, `WFI` and CSR instructions have no effect; `EBREAK` halts the core in `RISCV_DEBUG` builds only. The 16-bit codes of Zcb are not included |
 | **Bus Interfaces** | Native instruction and data ports for synchronous-read memory (address one cycle before data); no wait states, no AXI/AHB bridge |
 | **Debug** | Direct run-control port (`RISCV_DEBUG`): halt, resume, GPR read/write, EBREAK entry. No JTAG, single-step or memory access |
 | **Target FPGA** | Digilent Arty A7-100T |
@@ -70,8 +70,8 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 | | Default | Compact |
 | :--- | :---: | :---: |
 | Clock (timing met) | 105 MHz | 105 MHz |
-| LUTs | 3,103 | **2,582** |
-| Registers | 1,479 | 1,255 |
+| LUTs | 3,153 | **2,644** |
+| Registers | 1,486 | 1,276 |
 | DSP blocks | 4 | 4 |
 | Block RAM | 0 | 0 |
 
@@ -84,7 +84,7 @@ The compact configuration has its own guide: [docs/compact.md](docs/compact.md).
 | Method | Result |
 | :--- | :--- |
 | RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **89 / 89** |
-| Random-instruction lockstep against a reference model | 2.4 million instructions, 0 mismatches |
+| Random-instruction lockstep against a reference model | 15.6 million instructions, 0 mismatches |
 | Bounded formal verification (`riscv-formal`) | **77 / 77** checks in each configuration |
 | Upstream `riscv-tests` | 62 / 62 |
 | Regression suite and packet benchmark | all pass |

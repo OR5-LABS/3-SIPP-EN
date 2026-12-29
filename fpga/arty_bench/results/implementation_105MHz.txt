@@ -1,6 +1,6 @@
-RTL commit 9912394, xc7a100tcsg324-1, Vivado 2023.2, 105 MHz
-RESULT clk=105MHz mode=full WNS=0.178 WHS=0.049
-
-columns: Total LUTs | FFs | RAMB36 | DSP
-whole design: 3,164 | 1,614 | 24 | 4
-core: 3,103 | 1,479 | 0 | 4
+RTL commit 1018c9a, xc7a100tcsg324-1, Vivado 2023.2, 105 MHz
+Placement, optimisation and routing worked with 0.4 ns extra margin; the result is without it.
+RESULT clk=105MHz WNS=0.407 WHS=0.024
+|    Instance    |         Module         | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
+| arty_top       |                  (top) |       3213 |       2975 |     238 |    0 | 1621 |     24 |      0 |          4 |
+|     u_core     |     three_sipp_en_core |       3153 |       2915 |     238 |    0 | 1486 |      0 |      0 |          4 |

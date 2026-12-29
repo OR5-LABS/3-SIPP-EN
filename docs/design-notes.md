@@ -25,6 +25,7 @@ The family's networking core: a packet engine alongside a small in-order pipelin
 - Branch predictor: 128-entry two-way BTB, 256-entry gshare, 8-entry return stack. A misprediction costs two cycles.
 - Divider: two quotient bits per cycle after aligning the dividend, so small quotients finish early.
 - Packet units in W, with bypassed operands.
+- No exceptions: codes that are not instructions of this core have no effect, among them the 16-bit codes of Zcb. `ECALL`, `MRET`, `WFI` and CSR instructions have none either. `EBREAK` (with zero `rd` and `rs1`) halts the core in debug builds only.
 - `COMPACT=1` builds a smaller version with the same instructions; see `compact.md`.
 
 ## Build and test
@@ -47,7 +48,7 @@ Expected results, checked by `run_tests.sh` (FAIL lines are deliberate negative 
 | `build.sh` | 0 | 1 | 0 |
 | `run_debug.sh` | 0 | 2 | 0 |
 | `run_rvfi.sh` | 0 | 2 | 2 |
-| `run_directed.sh` | 0 | 4 | 0 |
+| `run_directed.sh` | 0 | 7 | 0 |
 
 ## Known limitations
 
