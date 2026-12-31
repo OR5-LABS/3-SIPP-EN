@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# build.sh — Build & run the 3-SIPP-EN SmartNIC / packet-engine smoke (Verilator).
+# build.sh — Build & run the 3-SIPP-EN smoke test (Verilator).
 #
 #   ./build.sh [sim|clean]
 # ============================================================================
@@ -38,10 +38,10 @@ CELLS=(
 "$OBJCOPY" -O binary -j .text programs/build/three_sipp_en_smoke.elf programs/build/three_sipp_en_smoke.bin
 python3 shared/sw/bin2hex.py programs/build/three_sipp_en_smoke.bin programs/build/three_sipp_en_smoke.hex > /dev/null
 
-echo "Building 3-SIPP-EN SoC (DISTINCT three_sipp_en_core RV32IM + in-pipeline PEXT/CKSUM) with Verilator..."
+echo "Building 3-SIPP-EN SoC (three_sipp_en_core with memories) with Verilator..."
 $VERILATOR -I"$G" -I"$R" --top tb_three_sipp_en --Mdir sim/v_tb_three_sipp_en -o ../tb_three_sipp_en \
   "${CELLS[@]}" "$R/three_sipp_fetch.sv" "$R/three_sipp_div.sv" "$R/three_sipp_alu.sv" "$R/three_sipp_en_core.sv" "$R/three_sipp_en_soc.sv" tb/tb_three_sipp_en.sv > sim/build_three_sipp_en.log 2>&1 \
   || { tail -20 sim/build_three_sipp_en.log; echo "build: Verilator compilation failed"; exit 1; }
 
-echo "Running 3-SIPP-EN SmartNIC smoke..."
+echo "Running 3-SIPP-EN smoke..."
 check_run smoke '^\[TB\] PASS$' ./sim/tb_three_sipp_en +IMEM="$(pwd)/programs/build/three_sipp_en_smoke.hex"

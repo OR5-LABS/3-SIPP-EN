@@ -1,4 +1,4 @@
-# 16-bit codes that this core does not have must have no effect at all: the eleven codes of Zcb and
+# Undefined 16-bit codes must have no effect at all: the eleven codes of Zcb and
 # four reserved ones. The instruction after each of them runs.
     .section .text.init, "ax"
     .globl _start

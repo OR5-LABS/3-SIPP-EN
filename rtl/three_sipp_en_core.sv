@@ -6,8 +6,7 @@
 //   W : load data, multiply sum, packet units
 //   B : result register, register write
 //
-// There is no CSR file and no exception path: SYSTEM instructions retire as no-ops and
-// undefined encodings have no effect (no register or memory write).
+// SYSTEM instructions retire as no-ops and undefined encodings have no effect (no register or memory write).
 //
 // Custom-0 (opcode 0x0B):
 //   funct3=0 PEXT   rd = (funct7[1:0]+1)-byte big-endian field of rs1 at byte rs2[1:0],
@@ -614,8 +613,7 @@ module three_sipp_en_core
   // ==========================================================================
   // RVFI: one instruction per retirement, all fields describe the instruction in B.
   // Registers an instruction does not read are reported as x0. Accesses that cross a
-  // word report their first word; atomics report no memory access (both are limits of
-  // this trace, not of the core).
+  // word report their first word; atomics report the register write, with empty memory masks.
   // ==========================================================================
   logic [63:0]     order_q;
   logic [4:0]      w_rs1a, w_rs2a;

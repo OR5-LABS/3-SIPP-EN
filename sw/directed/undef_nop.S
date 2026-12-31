@@ -1,4 +1,4 @@
-# This core has no exception path: undefined encodings must have no effect at all.
+# Undefined encodings must have no effect at all.
     .option norvc
     .section .text.init, "ax"
     .globl _start

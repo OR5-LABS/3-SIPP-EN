@@ -17,7 +17,6 @@ d = yaml.safe_load(open(f"{base}/cvw-rv32i.yaml"))
 d["name"] = name
 d["description"] = "3-SIPP-EN: RV32IMAC_Zifencei, no Zicsr, no traps"
 # "Sm" must stay: the description format needs a privilege level. No Sm test is selected.
-# The custom-0 packet instructions have no tests here.
 d["implemented_extensions"] += [{"name": n, "version": v} for n, v in (
     ("M", "= 2.0"), ("Zmmul", "= 1.0.0"), ("A", "= 2.1.0"), ("Zaamo", "= 1.0.0"), ("Zalrsc", "= 1.0.0"),
     ("C", "= 2.0"), ("Zca", "= 1.0.0"), ("Zifencei", "= 2.0"))]

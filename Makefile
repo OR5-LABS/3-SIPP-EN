@@ -1,5 +1,5 @@
 # ============================================================================
-# 3-SIPP-EN Top-Level Makefile (matching 3-SIPP-ES structure)
+# 3-SIPP-EN Makefile: shortcuts for the test scripts
 # ============================================================================
 
 SHELL := /usr/bin/env bash
@@ -27,7 +27,7 @@ clean:
 help:
 	@echo "3-SIPP-EN Build System"
 	@echo "Targets:"
-	@echo "  make sim        - Run baseline SmartNIC smoke test in Verilator"
+	@echo "  make sim        - Run smoke test in Verilator"
 	@echo "  make debug      - Run direct Debug-Module check (positive + negative)"
 	@echo "  make rvfi       - Run RISC-V Formal Interface check (positive + negative)"
 	@echo "  make test       - Run regression test runner against tests/expected.txt"

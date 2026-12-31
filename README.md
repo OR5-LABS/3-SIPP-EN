@@ -2,126 +2,130 @@
 
 # 3-SIPP-EN
 
+**A 3-stage RV32IMAC core with packet-processing instructions, for header parsing, checksums and table lookups**
+
 <p align="center">
-  <img src="https://img.shields.io/badge/ISA-RV32IMAC-2ea44f" alt="ISA"/>
+  <img src="https://img.shields.io/badge/ISA-RV32IMAC-orange" alt="ISA"/>
+  <img src="https://img.shields.io/badge/Pipeline-3--stage%20in--order-purple" alt="Pipeline"/>
   <img src="https://img.shields.io/badge/CoreMark%2FMHz-3.74-0969da" alt="CoreMark/MHz"/>
   <img src="https://img.shields.io/badge/DMIPS%2FMHz-1.72-0969da" alt="DMIPS/MHz"/>
   <img src="https://img.shields.io/badge/Artix--7-105%20MHz-0969da" alt="Artix-7 clock"/>
-  <img src="https://img.shields.io/badge/riscv--arch--test-89%2F89-2ea44f" alt="riscv-arch-test"/>
-  <img src="https://img.shields.io/badge/License-MIT-lightgrey" alt="License"/>
-</p>
-
-<p align="center">
-  <a href="#performance">Performance</a> ·
-  <a href="#verification">Verification</a> ·
-  <a href="#build--test">Build &amp; Test</a> ·
-  <a href="tests.md">Test report</a> ·
-  <a href="https://or5.org">or5.org</a> ·
-  <a href="https://www.linkedin.com/company/open-risc-v/">LinkedIn</a>
+  <a href="https://github.com/OR5-LABS/3-SIPP-EN/actions/workflows/ci.yml"><img src="https://github.com/OR5-LABS/3-SIPP-EN/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <img src="https://img.shields.io/badge/License-MIT-green" alt="License"/>
+  <a href="https://www.linkedin.com/company/open-risc-v/"><img src="https://img.shields.io/badge/LinkedIn-Follow-0077B5" alt="LinkedIn"/></a>
+  <a href="https://or5.org"><img src="https://img.shields.io/badge/Visit-or5.org-brightgreen" alt="or5.org"/></a>
 </p>
 
 </div>
 
-**A data-plane core for packet processing.** 3-SIPP-EN executes header extraction, Internet checksums and match and longest-prefix lookups as single instructions inside a 3-stage in-order RV32IMAC pipeline.
-
----
+![Block diagram of 3-SIPP-EN: three pipeline stages and result register, packet units](diagram.svg)
 
 ## Overview
 
-| | |
-| :--- | :--- |
-| **ISA** | `RV32IM` base (with native decoding of RV32A and RV32C) |
-| **Microarchitecture** | 3-stage in-order (`F` → `X` → `W`), 128-entry BTB + 256-entry gshare + 8-entry return stack |
-| **Packet Engine** | In-pipeline `PEXT`, `CKSUM`, and match/LPM lookup tables (`MSET`/`MATCH`/`LPMSET`/`LPM`) |
-| **Privilege Modes** | None: no CSRs, exceptions or interrupts. Undefined codes, `ECALL`, `MRET`, `WFI` and CSR instructions have no effect; `EBREAK` halts the core in `RISCV_DEBUG` builds only. The 16-bit codes of Zcb are not included |
-| **Bus Interfaces** | Native instruction and data ports for synchronous-read memory (address one cycle before data); no wait states, no AXI/AHB bridge |
-| **Debug** | Direct run-control port (`RISCV_DEBUG`): halt, resume, GPR read/write, EBREAK entry. No JTAG, single-step or memory access |
-| **Target FPGA** | Digilent Arty A7-100T |
+3-SIPP-EN extracts header fields, adds Internet checksums and looks up flows and routes with single instructions inside its pipeline. It runs bare-metal data-plane code in one execution mode.
 
----
+|  |  |
+| :--- | :--- |
+| **ISA** | `RV32IMAC_Zifencei` and custom packet instructions |
+| **Pipeline** | 3 stages in order (`F` → `X` → `W`), 128-entry two-way BTB, 256-entry gshare, 8-entry return stack |
+| **Lookup tables** | Exact match on 16-bit keys and longest-prefix match on 32-bit addresses, four entries each |
+| **Execution model** | Single execution mode. `ECALL`, `MRET`, `WFI`, CSR instructions and undefined codes retire without effect; `EBREAK` halts the core in `RISCV_DEBUG` builds |
+| **Memory interface** | Separate instruction and data ports for synchronous memory: address in one cycle, data in the next |
+| **Debug** | Run-control port (`RISCV_DEBUG`): halt, resume, GPR access, `EBREAK` entry |
+| **Target FPGA** | Digilent Arty A7-100T |
 
 ## Features
 
-- **No waiting after loads:** the packet units work in the last stage on forwarded operands, so they never wait for a preceding load
-- **Header fields in either byte order:** `PEXT` extracts from a network-order or an as-loaded word
-- **Misaligned loads and stores** complete in hardware as two memory accesses, without a trap
-- **Verification port:** RISC-V Formal Interface (RVFI) retirement trace
+- **Packet instructions run back to back,** also directly after the load of their operand
+- **Header fields in either byte order:** `PEXT` reads a network-order word or a word as loaded by `LW`
+- **Lookup in one instruction:** `MATCH` and `LPM` return the hit flag and the action or next hop
+- **Branch prediction:** a correctly predicted branch, jump or return costs one cycle, a wrong prediction three
+- **Misaligned loads and stores** complete in hardware as two memory accesses
+- **Verification port:** RVFI trace (`RISCV_FORMAL`)
 - **Plain SystemVerilog** without proprietary IP
-
----
 
 ## Performance
 
-Measured on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining.
+Measured on the Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0, unmodified EEMBC CoreMark sources.
 
-| Benchmark | Default | at 105 MHz | Compact | at 105 MHz |
+| Benchmark | Default, per MHz | at 105 MHz | Compact, per MHz | at 105 MHz |
 | :--- | :---: | :---: | :---: | :---: |
-| CoreMark, `rv32im` | **3.735 CoreMark/MHz** | 392.2 CoreMark | **3.735 CoreMark/MHz** | 392.2 CoreMark |
-| Dhrystone 2.1 | **1.725 DMIPS/MHz** | 181.1 DMIPS | **1.709 DMIPS/MHz** | 179.5 DMIPS |
+| CoreMark, `rv32im` | **3.735** | 392.2 | **3.735** | 392.2 |
+| Dhrystone 2.1 | **1.725** | 181.1 DMIPS | **1.709** | 179.5 DMIPS |
 
-Board logs and the steps to reproduce the scores: [fpga/arty_bench/](fpga/arty_bench/).
+Packet work, cycles in simulation, the same in both configurations:
 
----
+| Task | RV32IM code | Packet instructions |
+| :--- | :---: | :---: |
+| Internet checksum, 1,500 bytes | 1,617 | 853 (1.9×) |
+| Parse, classify and route 64 packets | 3,325 | 1,650 (2.0×) |
+
+Benchmark design and commands: [fpga/arty_bench/](fpga/arty_bench/README.md).
 
 ## FPGA Implementation
 
-Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1` (slowest speed grade).
+The core in the benchmark SoC, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1`.
 
-| | Default | Compact |
+|  | Default | Compact |
 | :--- | :---: | :---: |
 | Clock (timing met) | 105 MHz | 105 MHz |
-| LUTs | 3,153 | **2,644** |
+| LUTs | 3,153 | 2,644 |
 | Registers | 1,486 | 1,276 |
 | DSP blocks | 4 | 4 |
 | Block RAM | 0 | 0 |
 
-The compact configuration has its own guide: [docs/compact.md](docs/compact.md).
-
----
+The compact configuration (`COMPACT=1`) has the same instructions: [docs/compact.md](docs/compact.md).
 
 ## Verification
 
 | Method | Result |
 | :--- | :--- |
-| RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **89 / 89** |
-| Random-instruction lockstep against a reference model | 15.6 million instructions, 0 mismatches |
-| Bounded formal verification (`riscv-formal`) | **77 / 77** checks in each configuration |
+| RISC-V architecture tests (Sail reference) | **89 / 89** in both configurations |
+| Random programs against an instruction-set model | 15,600,000 instructions, 0 differences |
+| Bounded formal checks (`riscv-formal`) | **77 / 77** in both configurations |
 | Upstream `riscv-tests` | 62 / 62 |
-| Regression suite and packet benchmark | all pass |
-| Hardware | CoreMark and Dhrystone validated on the Arty A7-100T, both configurations |
+| CoreMark and Dhrystone on the board | validated in both configurations |
 
-Versions, compiler flags, configurations and logs behind each result: [tests.md](tests.md).
+Full report: [tests.md](tests.md).
 
----
+## Getting Started
 
-## Requirements
+### Requirements
 
 | Tool | Version | Purpose |
 | :--- | :--- | :--- |
-| **Verilator** | 5.018 or later | Cycle-accurate RTL simulation |
-| **Python** | 3.10 or later | Hex image conversion |
-| **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling firmware and test programs |
-| **Vivado** | 2023.2 *(optional)* | FPGA builds |
+| Verilator | 5.020 or later | RTL simulation |
+| RISC-V GCC | 13.2 or later, `riscv-none-elf-*` or `riscv64-unknown-elf-*` | Test programs and firmware |
+| Python | 3.10 or later | Memory images |
+| Vivado | 2023.2 | FPGA builds |
 
-Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
+`RISCV_TC=/path/to/toolchain/bin` selects a toolchain that is not on `PATH`.
 
----
-
-## Build & Test
+### Build and test
 
 ```bash
-./build.sh            # smoke test: ALU, packet-engine instructions, memory
-./run_debug.sh        # direct debug module self-check + negative control
-./run_directed.sh     # directed tests, including halt/resume stress
-./run_rvfi.sh         # RVFI trace self-check + negative control
-./run_tests.sh        # full regression battery checked against tests/expected.txt
+./build.sh            # smoke test: ALU, memory, packet instructions
+./run_debug.sh        # debug port: halt, register access, resume, negative control
+./run_directed.sh     # directed tests and halts at random moments
+./run_rvfi.sh         # consistency of the RVFI trace, negative control
+./run_tests.sh        # all of the above, compared with tests/expected.txt
+tests/compact.sh      # all of the above on the compact configuration
 ```
 
-`make` runs the smoke test; `make help` lists the shortcuts for the other scripts.
+## Custom Instructions
 
-Every script exits non-zero unless the test prints its `PASS` verdict.
+Opcode custom-0 (`0x0B`), R-type format.
 
----
+| funct3 | Instruction | Operation |
+| :--- | :--- | :--- |
+| 0 | `PEXT` | rd = field of funct7[1:0] + 1 bytes of rs1, starting at byte rs2[1:0], zero-extended |
+| 1 | `CKSUM` | rd = 16-bit ones'-complement sum of the four halfwords of rs1 and rs2 |
+| 2 | `MSET` | Match entry funct7[1:0] = key rs1[15:0], action rs2[15:0]; rd = entry number |
+| 3 | `MATCH` | rd = {1, action} of the lowest matching entry, or 0 |
+| 4 | `LPMSET` | Route entry funct7[1:0] = prefix rs1, length rs2[5:0], next hop rs2[31:16]; rd = entry number |
+| 5 | `LPM` | rd = {1, next hop} of the longest matching prefix, or 0 |
+
+Byte order, corner cases and timing: [docs/design-notes.md](docs/design-notes.md#packet-instructions).
 
 ## Repository Layout
 
@@ -134,15 +138,26 @@ Every script exits non-zero unless the test prints its `PASS` verdict.
 │   ├── three_sipp_en_core.sv   pipeline, custom instructions
 │   └── three_sipp_en_soc.sv    minimal SoC wrapper (IMEM, DRAM, tohost)
 ├── shared/
-│   └── three_sipp_esr/rtl/     shared leaf cells (ALU, MulDiv, RegFile, RVC, Branch)
-├── tb/                         testbenches (tb_three_sipp_en, debug, rvfi)
-├── programs/                   assembly smoke test builders
+│   └── three_sipp_esr/rtl/     older 3-SIPP-ESR files; this core uses the package,
+│                               register file, compressed-instruction expander and
+│                               immediate generator
+├── tb/                         testbenches (tb_three_sipp_en, debug, ebreak, halt, rvfi)
+├── programs/                   smoke and debug test programs (assembly)
 ├── tests/                      verdict checking helpers & expected.txt baseline
-└── docs/                       design notes & architectural specifications
+├── sw/directed/                directed test programs
+├── verif/                      architecture tests, random tests, result files
+├── fpga/arty_bench/            benchmark design for the Arty A7-100T
+└── docs/                       design notes, compact configuration
 ```
 
----
+## Documentation
+
+- [tests.md](tests.md): all tests and results
+- [docs/design-notes.md](docs/design-notes.md): microarchitecture and instruction timing
+- [docs/compact.md](docs/compact.md): compact configuration and its parameters
+- [verif/README.md](verif/README.md): set-up of the reference tests
+- [fpga/arty_bench/README.md](fpga/arty_bench/README.md): benchmark design for the Arty A7-100T
 
 ## License
 
-Released under the [MIT License](LICENSE) — free for commercial, research, and academic use.
+Released under the [MIT License](LICENSE).

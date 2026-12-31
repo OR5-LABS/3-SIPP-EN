@@ -1,14 +1,9 @@
 // ============================================================================
-// three_sipp_en_soc.sv — "3-SIPP-EN" (bridge): a SmartNIC / packet-plane RV32IM SoC.
+// three_sipp_en_soc.sv — small SoC around 3-SIPP-EN for simulation.
 //
-// 3-SIPP-EN is the OR5 family's NETWORKING class. Unlike the earlier baseline
-// (which reused three_sipp_esr_core plus an MMIO packet peripheral), this SoC now
-// instantiates the DISTINCT three_sipp_en_core — a from-scratch 3-stage RV32IM pipeline
-// whose EXECUTE datapath natively runs packet-processing instructions:
-//   * PEXT  (custom-0 funct3=0) — big-endian header byte-field extract
-//   * CKSUM (custom-0 funct3=1) — ones'-complement Internet checksum step
-// The packet ops are REAL in-pipeline instructions decoded and executed inside
-// three_sipp_en_core; there is no packet MMIO block anymore.
+// three_sipp_en_core (RV32IMAC, 3 stages) with plain memories and a tohost latch.
+// The packet instructions (see three_sipp_en_core.sv) are part of the core, not a
+// peripheral.
 //
 // Address map (family-consistent):
 //   IMEM @0 · tohost @0x2000_0000 · DRAM @0x8000_0000
@@ -52,7 +47,7 @@ module three_sipp_en_soc
     dmem_be   <= core_dbe;   dmem_re   <= core_dre && !rst; dmem_we <= core_dwe && !rst;
   end
 
-  // ---- 3-SIPP-EN packet-plane CPU (distinct 3-stage RV32IM core) ----------------
+  // ---- 3-SIPP-EN core ----------------
   three_sipp_en_core u_core (
     .clk(clk), .rst(rst),
     .imem_addr(core_iaddr), .imem_rdata(imem_rdata),

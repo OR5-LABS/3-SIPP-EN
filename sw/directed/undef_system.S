@@ -1,4 +1,4 @@
-# No exception path and no CSRs: ECALL, EBREAK (without debug), MRET, WFI, these with a register field that is
+# ECALL, EBREAK (without debug), MRET, WFI, these with a register field that is
 # not zero, and CSR instructions have no effect. The instruction after each of them runs.
     .option norvc
     .section .text.init, "ax"

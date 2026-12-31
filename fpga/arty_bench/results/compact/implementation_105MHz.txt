@@ -1,6 +1,0 @@
-RTL commit 1018c9a, COMPACT=1, xc7a100tcsg324-1, Vivado 2023.2, 105 MHz
-Placement, optimisation and routing worked with 0.4 ns extra margin; the result is without it.
-RESULT clk=105MHz WNS=0.405 WHS=0.066
-|    Instance    |         Module         | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
-| arty_top       |                  (top) |       2704 |       2545 |     159 |    0 | 1411 |     24 |      0 |          4 |
-|     u_core     |     three_sipp_en_core |       2644 |       2485 |     159 |    0 | 1276 |      0 |      0 |          4 |

@@ -1,4 +1,4 @@
-// tb_three_sipp_en.sv — testbench for the 3-SIPP-EN SmartNIC / packet-engine SoC.
+// tb_three_sipp_en.sv — testbench for the 3-SIPP-EN SoC.
 //   sim/tb_three_sipp_en +IMEM=programs/build/three_sipp_en_smoke.hex
 // tohost == 1 -> PASS, else FAIL.
 `timescale 1ns/1ps

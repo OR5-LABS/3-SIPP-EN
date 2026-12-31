@@ -1,174 +1,212 @@
-# Verification & Test Report — 3-SIPP-EN
+# Test report: 3-SIPP-EN
 
-**Core Identity:** 3-SIPP-EN — High-Throughput Packet-Engine SmartNIC RV32IM Core  
-**Target Architecture:** `RV32IMAC + custom-0 packet instructions (PEXT, CKSUM, MSET, LPMSET, match); no Zicsr`  
-**Pipeline Microarchitecture:** 3-stage single-issue in-order pipeline: F (fetch, branch prediction), X (decode, registers, ALU, branches, memory address), W (load data, multiply sum, custom units, writeback)  
-**Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
-**Verification References:** `riscv-tests` (`d11abcf`), RISC-V certification tests (`riscv-arch-test` `ff048d2`, Sail 0.17.1), random lockstep against an instruction-set model, and an RVFI trace monitor  
-**Verification Harness:** Automated regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
-**Status:** RTL commit `1018c9a` passes all regression scripts, 89 of 89 applicable certification tests, 15.6 million instructions of random lockstep and 62 of 62 upstream `riscv-tests` in simulation, and CoreMark and Dhrystone on the board at 105 MHz.  
+## 1. Summary
 
----
+- **Tested RTL:** commit `1018c9a`; the RTL of the published version is identical in every line of code
+- **Configurations:** default, and compact (`COMPACT=1`)
+- **Tools:** Verilator 5.036, GCC 14.2.0, Sail RISC-V model 0.17.1, Yosys 0.72+120, Vivado 2023.2
 
-## Test Summary
+| Test | What it checks | Amount | Result | Section |
+| :--- | :--- | :--- | :--- | :--- |
+| Repository regression | basic functions, by self-checking programs | 4 scripts × 2 configurations | all pass | [2](#2-repository-regression) |
+| Architecture tests | ISA behaviour against the Sail model | 89 programs × 2 | 89 / 89 | [4](#4-risc-v-architecture-tests) |
+| Random programs against an instruction-set model | every register and store result | 15,600,000 instructions | 0 differences | [5](#5-random-programs-against-an-instruction-set-model) |
+| Upstream `riscv-tests` | single instructions | 62 programs × 2 | 62 / 62 | [6](#6-upstream-riscv-tests) |
+| `riscv-formal` | instruction results, PC, registers, progress | 77 checks × 2, and 4 at depth 13 | all pass | [7](#7-formal-checks) |
+| Proofs of compact units | equality with a reference | 1 unit | proven | [7](#7-formal-checks) |
+| Debug halts during random programs | no instruction lost or repeated | 91,593 halts | 0 failures | [8](#8-special-tests) |
+| Divider unit against C arithmetic | quotients and remainders of the compact divider | 4,000,676 divides | 0 wrong | [8](#8-special-tests) |
+| Packet benchmark | packet instructions against RV32IM code | 2 tasks × 2 | equal results | [8](#8-special-tests) |
+| All instruction codes | decoding | 2³⁰ + 49,152 codes | as specified | [9](#9-check-of-all-instruction-codes) |
+| CoreMark and Dhrystone | the core on the FPGA | 4 runs | all validated | [11](#11-board) |
+| Place and route | timing of the full design | 2 builds | timing met | [12](#12-fpga-implementation) |
 
-Every test run on the present core, RTL commit `1018c9a`, where no other commit is named. "Formal" means that the checked property holds for every program and memory content, up to the stated number of cycles, or without limit where it says proven.
+## 2. Repository regression
 
-| Test | Method | Result | Record |
-| :--- | :--- | :--- | :--- |
-| **Default configuration** |  |  |  |
-| Smoke, debug, directed and trace scripts (`run_tests.sh`) | simulation | 4 of 4 |  |
-| RISC-V architecture tests, `riscv-arch-test` `ff048d2`, Sail 0.17.1 | simulation | 89 of 89 | [verification_1018c9a.txt](verif/results/verification_1018c9a.txt) |
-| Upstream `riscv-tests` `d11abcf` | simulation | 62 of 62 |  |
-| Random lockstep against an instruction-set model, debug halts included | simulation | 7,200,000 instructions, 0 mismatches | [verification_1018c9a.txt](verif/results/verification_1018c9a.txt) |
-| Both decoding errors of the previous release, planted one at a time | simulation | found by the lockstep and by the directed tests |  |
-| Packet benchmark: checksum, and classification and routing of 64 packets | simulation | correct; 853 and 1,650 cycles |  |
-| `riscv-formal`: consistency, instructions, `liveness` | formal | 77 of 77 within 10 cycles (24 for `liveness`) | [formal_1018c9a.txt](verif/results/formal_1018c9a.txt) |
-| Planted bug, same formal check (commit `9912394`) | formal | found; the unmodified core passes | |
-| CoreMark and Dhrystone at 105 MHz | board | validated | [results](fpga/arty_bench/results/) |
-| **Compact configuration** |  |  |  |
-| RISC-V architecture tests | simulation | 89 of 89 |  |
-| Random lockstep | simulation | 7,200,000 instructions, 0 mismatches | [verification_1018c9a.txt](verif/results/verification_1018c9a.txt) |
-| Random lockstep with 2-bit tags in the target buffer (false hits) | simulation | 1,200,000 instructions, 0 mismatches | [verification_1018c9a.txt](verif/results/verification_1018c9a.txt) |
-| Upstream `riscv-tests` | simulation | 62 of 62 |  |
-| Divider unit against C arithmetic (unit unchanged since commit `a402aa7`) | simulation | 4,000,676 divides, 0 wrong |  |
-| Default configuration unchanged by the compact option, at commit `a402aa7` | netlist comparison | 1,821 end points, 0 different |  |
-| `riscv-formal`: consistency, instructions, `liveness` | formal | 77 of 77 within 10 cycles (24 for `liveness`); divides also at 13: 4 of 4 | [formal_compact_1018c9a.txt](verif/results/formal_compact_1018c9a.txt) |
-| Shared atomic comparator (units unchanged since) | formal | proven for any number of cycles | [formal_compact_units.txt](verif/results/formal_compact_units.txt) |
-| Packet benchmark | simulation | same result and cycle counts as the default |  |
-| CoreMark and Dhrystone at 105 MHz | board | validated | [compact](fpga/arty_bench/results/compact/) |
+`./run_tests.sh` runs every script and compares its exit code and its number of PASS and FAIL lines with [tests/expected.txt](tests/expected.txt). `tests/compact.sh` does the same with `COMPACT=1`.
 
----
+| Script | What it checks | PASS lines | FAIL lines of negative controls | Default | Compact |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `build.sh` | Smoke program: ALU, multiply, divide, branches, memory, `PEXT`, `CKSUM`, both tables | 1 | 0 | pass | pass |
+| `run_debug.sh` | Debug port: halt, read and write a register, resume; negative control | 2 | 0 | pass | pass |
+| `run_rvfi.sh` | RVFI trace of the smoke program: order, next PC, instruction word, `x0`, store data; negative control | 2 | 2 | pass | pass |
+| `run_directed.sh` | 5 directed programs, the `EBREAK` test and the halt test | 7 | 0 | pass | pass |
 
-## 1. Testing Requirements & Verification Methodology
+## 3. Directed tests
 
-| Verification Domain | Testing Requirement | Methodology / Tool | Pass / Fail Criteria | Verification Status |
-| :--- | :--- | :--- | :--- | :---: |
-| **Microarchitecture** | Exact instruction decode and execution of valid instructions (no CSR file or exception path; unsupported opcodes do not trap). | Verilator RTL simulation | Self-checking programs end with their PASS verdict. | **PASS** |
-| **Instruction Latency** | Cycle counts as listed in section 5. | Derived from the RTL and simulated benchmark cycle counts | n/a | **DOCUMENTED** |
-| **Architectural Compliance** | Compliance with the ratified RISC-V specifications. | Upstream `riscv-tests` and the current RISC-V certification tests | Every executed test passes against the upstream reference signature (arch-test) or writes `1` to `tohost` (riscv-tests); skips and failures are listed in §3. | **PASS** |
-| **Random Co-Simulation** | Same instruction stream, register writes and stores as an independent instruction-set model. | Random programs in lockstep, including self-modifying code with `FENCE.I`, and the custom instructions; the harness is not in this repository | No mismatch over at least 2.1 million instructions | **PASS** |
-| **RVFI Trace Check** | Step-by-step verification of architectural register and PC updates upon retirement. | RISC-V Formal Interface (RVFI) trace monitor (simulation) | Continuous assertion over the RVFI retirement trace during simulation. Formal checks are run separately. | **PASS** |
-| **In-System Run-Control** | Stop and continue without losing or repeating an instruction; access registers while halted. | `run_debug.sh`; `run_directed.sh` (halts at random moments); random co-simulation with halts | Halt, resume, GPR read/write. Not implemented: JTAG, single-step, memory access, OpenOCD/GDB. | **PASS** |
-| **Negative Controls & Fault Injection** | Deliberately broken runs must be detected so the harnesses cannot pass trivially. | Directed negative-control runs (corrupted test, debug write skipped, RVFI trace check) | Each negative control is detected: the corrupted `rv32ui/add` test reports `tohost=5`, the debug negative control reports `NEG-OK`, and the RVFI negative control reports `FAIL`. This core has no trap path, so no trap-based control applies. | **PASS** |
-| **FPGA Resource Characterization** | Logic utilization within platform resource budget on Xilinx Artix-7 100T. | Vivado / synthesis characterization | Synthesis utilization (LUT, FF, DSP, BRAM) fits the target device. | **PASS** |
+Programs in [sw/directed/](sw/directed/), started by `run_directed.sh`. Each program checks itself and stores its verdict.
 
----
-
-## 2. Automated Regression Test Targets (`tests/expected.txt`)
-
-The core repository includes an automated regression harness (`./run_tests.sh`) that compiles all testbenches, runs full simulation passes, and validates exit codes and PASS/FAIL verdict lines against `tests/expected.txt`:
-
-| Test Target / Script | Testing Requirement | What It Tests | Observed Result / Values | Exit Code | Status |
-| :--- | :--- | :--- | :--- | :---: | :---: |
-| `build.sh` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, and memory transactions. | 1 PASS line(s) | `0` | **PASS** |
-| `run_debug.sh` | **RISC-V Debug Module Run-Control** | Halt, abstract GPR read/write and resume, with a negative control. | 2 PASS line(s) | `0` | **PASS** |
-| `run_rvfi.sh` | **Formal Interface Monitor** | Step-by-step validation of architectural retirement state conforming to the RVFI specification. | 2 PASS line(s) | `0` | **PASS** |
-| `run_directed.sh` | **Directed tests** | One program per defect found by random co-simulation, certification or review | 7 PASS line(s) | `0` | **PASS** |
-
----
-
-## 3. RISC-V ISA and Architecture Test Suites
-
-**Current RTL** (synchronous memory), upstream `riscv-tests` commit `d11abcf` in Verilator: 62 of 62 pass (`rv32ui`, `rv32um`, `rv32ua`, `rv32uc`, including `fence_i` with writable instruction memory). `rv32mi` does not apply: no CSRs or traps.
-
-### Bounded formal checks (riscv-formal `c992aa6`)
-
-RTL commit `1018c9a`: **77 of 77 checks pass** in the default configuration and **77 of 77** in the compact one, no counterexample within 10 cycles from reset (24 for `liveness`), for any program and any memory contents. Details: [formal_1018c9a.txt](verif/results/formal_1018c9a.txt), [formal_compact_1018c9a.txt](verif/results/formal_compact_1018c9a.txt).
-
-### Certification tests (riscv-arch-test `ff048d2`, Sail 0.17.1)
-
-RTL commit `1018c9a`, both configurations, simulation: **89 of 89 pass** (I 39, M 8, Zmmul 4, Zaamo 9, Zalrsc 2, Zca 26, Zifencei 1). The core has no CSRs, exceptions or interrupts, so no test of these is selected. Details: [verif/results/verification_1018c9a.txt](verif/results/verification_1018c9a.txt).
-
-### Decoding errors of the previous release
-
-Up to commit `cb7ee72` eight of the eleven 16-bit codes of Zcb, which this core does not implement, were executed, and in debug builds `EBREAK` with a non-zero `rd` or `rs1` field halted the core; both now have no effect, like every other undefined code. The directed tests `undef_rvc` and `undef_ebreak` fail on the old RTL and pass on the new one.
-
----
-
-## 4. Benchmark Characterization & Measured Performance Values
-
-### 1. Measured Benchmarks (FPGA, Arty A7-100T)
-
-Measured on a Digilent Arty A7-100T at 105 MHz (RTL commit `1018c9a`), code and data in on-chip block RAM, GCC 14.2.0.
-
-| Benchmark | Per MHz | At 105 MHz |
-| :--- | :---: | :---: |
-| **CoreMark 1.0**, `rv32im` | **3.735 CoreMark/MHz** | 392.2 CoreMark |
-| **Dhrystone 2.1** (1,000,000 runs, no inlining) | **1.725 DMIPS/MHz** | 181.1 DMIPS |
-
-CoreMark ran 5,250 iterations (13.4 s) with the unmodified EEMBC sources. Board output and timing: [fpga/arty_bench/results/](fpga/arty_bench/results/). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Scores built with other flags or memory systems are not directly comparable.
-
-Toolchain: GCC 14.2.0. Compiler flags:
-
-- CoreMark: `-march=rv32im_zicsr -mabi=ilp32 -O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
-- Dhrystone 2.1: `-march=rv32im_zicsr -mabi=ilp32 -O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
-
-Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](fpga/arty_bench/).
-
-### 2. Workload Scope & Repertoire Disclosures
-
-| Workload Domain | Candidate Benchmark | Status in Repository Repertoire | Architectural Context |
-| :--- | :--- | :---: | :--- |
-| **Memory Streaming** | STREAM (Copy, Scale, Add, Triad) | *Not in Bare-Metal Repertoire* | No standalone bare-metal memory streaming harness in repository; bus bandwidth governed by synchronous memory bus interface. |
-| **Edge Machine Learning** | MLPerf Tiny (Keyword Spotting) | *Not in Bare-Metal Repertoire* | No bare-metal neural network inference runtime packaged in repository; INT8 matrix operations execute via standard integer arithmetic / dot-product coprocessor where present. |
-| **Digital Signal Processing** | DSP (FIR Filter, IIR Biquad, Radix-2 FFT) | *Not in Bare-Metal Repertoire* | No standalone DSP testbench packaged in repo; MAC operations verified via ALU/hardware multiplier testbenches. |
-| **Cryptographic Security** | Symmetric / Hash Acceleration (AES, SHA-256) | *Not in Bare-Metal Repertoire* | Cryptographic algorithms execute as software routines using standard integer instruction set. |
-
----
-
-## 5. Per-Instruction Latencies & Pipeline Hazard Budgets
-
-| Instruction | Occupies X | Notes |
+| Program | What it covers | Result |
 | :--- | :--- | :--- |
-| **Integer ALU, shifts, LUI, AUIPC** | 1 cycle | result bypassed to the next instruction |
-| **Branch, JAL, JALR predicted correctly** | 1 cycle | BTB, gshare counters, return stack; steers the fetch without a bubble |
-| **Branch, JAL, JALR mispredicted; FENCE.I** | 3 cycles | resolved in X, applied from a register: two bubbles |
-| **Load, multiply** | 1 cycle | a dependent instruction right behind it waits one more cycle |
-| **Load or store crossing a word** | 2 cycles | second beat from W |
-| **LR, SC** | 1 cycle | result available like a load's |
-| **AMO** | 3 cycles | read, write, complete |
-| **Store** | 1 cycle | address, data and byte enables leave X |
-| **Divide, remainder** | up to 20 cycles (design value) | two quotient bits per cycle, dividend aligned to the divisor first |
-| **Packet instructions** | 1 cycle | operands bypassed in W; dependents other than packet instructions wait one cycle |
+| `cksum_carry` | `CKSUM` keeps the carry out of bit 31 | pass |
+| `tables` | `MATCH` and `LPM` against a software model: 300 random table updates, each followed at once by both lookups, with overlapping entries and equal prefix lengths | pass |
+| `undef_nop` | Undefined 32-bit codes change neither registers nor memory | pass |
+| `undef_rvc` | The eleven codes of Zcb and four reserved 16-bit codes have no effect; the next instruction runs | pass |
+| `undef_system` | `ECALL`, `EBREAK`, `MRET`, `WFI`, their forms with register fields, and CSR instructions have no effect | pass |
+| `undef_ebreak` | Debug build: `EBREAK` halts the core, the same code with a register field does not (testbench `tb_three_sipp_en_ebreak`) | pass |
+| `halt_stress` | 200 loop iterations with atomics and multiplies while the core is halted and resumed at random | pass |
 
-### Microarchitectural Disclosures & Pipeline Hazards
+## 4. RISC-V architecture tests
 
-- **Pipeline:** `F → X → W`. Results computed in X are bypassed; results produced in W (loads, multiplies, custom units) are read from the register file one cycle later. No CSR file or exception path: undefined encodings have no effect.
+Suite: `riscv-arch-test`, commit `ff048d2`. Reference: Sail RISC-V model 0.17.1. Compiler: GCC 15.2.0. Simulator: Verilator 5.036. The tests are chosen from the description of the core in [verif/act/mkconfig.py](verif/act/mkconfig.py) and check themselves.
 
----
+| Group | Subject | Default | Compact |
+| :--- | :--- | :--- | :--- |
+| `rv32i/I` | base instructions | 39 / 39 | 39 / 39 |
+| `rv32i/M` | multiply and divide | 8 / 8 | 8 / 8 |
+| `rv32i/Zaamo` | atomic operations | 9 / 9 | 9 / 9 |
+| `rv32i/Zalrsc` | `LR.W`, `SC.W` | 2 / 2 | 2 / 2 |
+| `rv32i/Zca` | 16-bit instructions | 26 / 26 | 26 / 26 |
+| `rv32i/Zifencei` | `FENCE.I` | 1 / 1 | 1 / 1 |
+| `rv32i/Zmmul` | multiply | 4 / 4 | 4 / 4 |
+| **Total** |  | **89 / 89** | **89 / 89** |
 
-## 6. Physical FPGA Implementation & Resource Characterization (Digilent Arty A7-100T)
+## 5. Random programs against an instruction-set model
 
-> Core alone, from the 105 MHz implementation of the benchmark design. RTL commit `1018c9a`.
+Each program runs on the RTL and on an independently written instruction-set model at the same time. The bench compares the address and the destination register of every instruction and every stored word.
 
-Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`):
+The generator makes straight code, forward branches, loops, calls and returns, indirect jumps, self-modified code with `FENCE.I`, misaligned accesses, atomics, 16-bit instructions, all packet instructions, and undefined codes: `SYSTEM` forms with register fields, codes of Zcb and reserved 16-bit codes.
 
-| Resource Metric | Hardware Allocation | Utilization Details | Fits Target |
-| :--- | :---: | :--- | :---: |
-| **Slice LUTs** | **3,153** | 2,915 Logic, 238 Memory LUTs / LUTRAM | **PASS** |
-| **Flip-Flops (Registers)** | **1,486** | Dedicated sequential registers | **PASS** |
-| **DSP Slices (DSP48E1)** | **4** | Dedicated DSP hardware multiply/accumulate blocks | **PASS** |
-| **Block RAM (BRAM)** | **0** | Embedded Block RAM allocation | **PASS** |
-| **Total LUT Utilization** | **5.0%** | Percentage of available Artix-7 100T resources | **PASS** |
+| Run | Configuration | Seeds | Instructions | Clock cycles | Halts | Differences |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: |
+| Random programs | default | 1000000–1000399 | 6,000,000 | 8,633,749 |  | 0 |
+| With debug halts | default | 1100000–1100079 | 1,200,000 | 2,319,969 | 43,520 | 0 |
+| Random programs | compact | 1000000–1000399 | 6,000,000 | 9,916,151 |  | 0 |
+| With debug halts | compact | 1100000–1100079 | 1,200,000 | 2,636,556 | 48,073 | 0 |
+| 2-bit tags in the target buffer | compact | 1200000–1200079 | 1,200,000 | 2,525,840 |  | 0 |
+| **Total** |  |  | **15,600,000** |  | **91,593** | **0** |
 
----
+The 2-bit tags make false predictor hits frequent.
 
-## 7. Negative Controls
+## 6. Upstream riscv-tests
 
-Negative controls confirm that the test harnesses detect bugs and faults rather than passing trivially:
+`riscv-tests`, commit `d11abcf`, GCC 14.2.0. Both configurations give the same result.
 
-- **Corrupted test:** `rv32ui/add` test 2 with a corrupted expected value ends with `tohost=5` (recorded result).
-- **Debug negative control:** with the abstract GPR write skipped, the debug check reports `NEG-OK`.
-- **RVFI negative control:** a deliberately corrupted retirement trace makes the RVFI check report `FAIL`.
+| Group | Subject | Result |
+| :--- | :--- | :--- |
+| `rv32ui` | base instructions, `FENCE.I`, misaligned accesses | 43 / 43 |
+| `rv32um` | multiply and divide | 8 / 8 |
+| `rv32ua` | atomics | 10 / 10 |
+| `rv32uc` | 16-bit instructions | 1 / 1 |
+| **Total** |  | **62 / 62** |
 
----
+The test environment reports through the `tohost` address.
 
-## 8. Reproducibility
+## 7. Formal checks
 
-The regression in section 2 runs from this repository:
+`riscv-formal`, commit `c992aa6`, Yosys 0.72+120, solver boolector. The checks are bounded: no counterexample exists within the stated depth from reset, for any program and any memory contents. Multiply and divide use the alternative operations of `riscv-formal`.
+
+| Group | Checks | Property | Depth, cycles | Default | Compact |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Consistency | 6 | `causal`: a register is read after it was written; `cover`: the harness reaches retirements; `pc_bwd`: the PC agrees with the previous instruction; `pc_fwd`: the PC agrees with the next instruction; `reg`: a register reads the last written value; `unique`: no instruction retires twice | 10 | pass | pass |
+| RV32I instructions | 37 | `add`, `addi`, `and`, `andi`, `auipc`, `beq`, `bge`, `bgeu`, `blt`, `bltu`, `bne`, `jal`, `jalr`, `lb`, `lbu`, `lh`, `lhu`, `lui`, `lw`, `or`, `ori`, `sb`, `sh`, `sll`, `slli`, `slt`, `slti`, `sltiu`, `sltu`, `sra`, `srai`, `srl`, `srli`, `sub`, `sw`, `xor`, `xori` | 10 | pass | pass |
+| RV32M instructions | 8 | `div`, `divu`, `mul`, `mulh`, `mulhsu`, `mulhu`, `rem`, `remu` | 10; compact divides also 13 | pass | pass |
+| 16-bit instructions | 25 | `c_add`, `c_addi`, `c_addi16sp`, `c_addi4spn`, `c_and`, `c_andi`, `c_beqz`, `c_bnez`, `c_j`, `c_jal`, `c_jalr`, `c_jr`, `c_li`, `c_lui`, `c_lw`, `c_lwsp`, `c_mv`, `c_or`, `c_slli`, `c_srai`, `c_srli`, `c_sub`, `c_sw`, `c_swsp`, `c_xor` | 10 | pass | pass |
+| `liveness` | 1 | every instruction retires | 24 | pass | pass |
+
+Total: 77 of 77 in each configuration, and 4 of 4 divide checks at depth 13 in the compact one.
+
+Units of the compact configuration, proven for any number of cycles by k-induction:
+
+| Unit | Property | Result |
+| :--- | :--- | :--- |
+| Shared atomic comparator | the result of every atomic operation equals the reference | proven |
+
+## 8. Special tests
+
+**Debug halts.** Part of the random programs of section 5 ran with halt and resume at random moments: 43,520 halts in the default and 48,073 in the compact configuration, 0 differences.
+
+**Packet benchmark.** The same C file with and without the packet instructions, on the benchmark SoC. The headers are Ethernet, IPv4 and UDP; one packet in eight is of another type. Both versions give the same results, in both configurations.
+
+| Task | RV32IM code, cycles | Packet instructions, cycles | Speed-up |
+| :--- | ---: | ---: | ---: |
+| Internet checksum of 1,500 bytes | 1,617 | 853 | 1.9× |
+| Parse, classify and route 64 packets | 3,325 | 1,650 | 2.0× |
+
+**Divider.** 4,000,676 divides of the compact divider unit compared with C arithmetic in simulation: 0 wrong.
+
+**Default configuration and the compact option.** The synthesised netlist of the default configuration at `a402aa7`, which added `COMPACT`, was compared with the netlist before it (`56f707d`): 1,821 end points, 0 different.
+
+## 9. Check of all instruction codes
+
+Every 32-bit code (2³⁰) and every 16-bit code (49,152) goes through the decode logic of the core. The result is compared with a table made from `riscv-opcodes`, which was itself compared with Spike.
+
+| Codes | Result |
+| :--- | :--- |
+| Defined codes that the decoder rejects | 0 |
+| Undefined codes outside the `SYSTEM` opcode | all rejected; they have no effect |
+| `SYSTEM` opcode | retires without effect, as specified; 7,864,316 of its codes are undefined |
+
+## 10. Test bench quality
+
+Planted bugs, one at a time in a copy of the RTL, and negative controls. A test counts only if it reports them.
+
+| Planted bug or control | Found by |
+| :--- | :--- |
+| 16-bit codes of Zcb execute | random programs (seed 1, instruction 112); `undef_rvc` |
+| `EBREAK` with a register field halts the core | random programs (seed 1, instruction 1,184); `undef_ebreak` |
+| `SC.W` always reports success (RTL `9912394`) | architecture tests (88 of 89) |
+| Wrong selection for the atomic maximum, compact | formal proof of the unit |
+| Debug register write skipped | `run_debug.sh` |
+| Wrong expected trace order | `run_rvfi.sh` |
+
+## 11. Board
+
+Digilent Arty A7-100T, both configurations. The program is part of the bitstream; the board prints its own report on the UART. The cycle counter of the SoC gives the time.
+
+| Configuration | Benchmark | Clock | Run | Cycles | Time | Per MHz | Score | Check |
+| :--- | :--- | :---: | ---: | ---: | ---: | :---: | ---: | :--- |
+| Default | CoreMark, `rv32im` | 105 MHz | 5,250 iterations | 1,405,494,200 | 13.4 s | 3.735 | 392.2 CoreMark | CRCs right |
+| Default | Dhrystone 2.1 | 105 MHz | 1,000,000 runs | 330,000,087 | 3.1 s | 1.725 | 181.1 DMIPS | final values right |
+| Compact | CoreMark, `rv32im` | 105 MHz | 5,250 iterations | 1,405,494,200 | 13.4 s | 3.735 | 392.2 CoreMark | CRCs right |
+| Compact | Dhrystone 2.1 | 105 MHz | 1,000,000 runs | 333,000,087 | 3.2 s | 1.709 | 179.5 DMIPS | final values right |
+
+CoreMark prints "Correct operation validated" after comparing the CRCs of its list, matrix and state parts (`0xe714`, `0x1fd7`, `0x8e3a`). Dhrystone compares its final variables. The CoreMark sources are the unmodified EEMBC files, checked by MD5.
+
+Compiler: GCC 14.2.0, `-mabi=ilp32`.
+
+- CoreMark: `-O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
+- Dhrystone: `-O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`, `rv32im`
+
+The same programs in simulation, 40 iterations and 20,000 runs: 3.734 CoreMark/MHz and 1.724 DMIPS/MHz (default), 3.734 and 1.709 (compact).
+
+## 12. FPGA implementation
+
+AMD Vivado 2023.2, `xc7a100tcsg324-1`, full build of the benchmark design at RTL commit `1018c9a`. All timing constraints are met.
+
+| Configuration | Part | LUTs | of these logic | of these memory | Registers | DSP blocks | Block RAM (36 Kb) | Clock | Slack, setup / hold |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Default | core | 3,153 | 2,915 | 238 | 1,486 | 4 | 0 | 105 MHz | +0.407 / +0.024 ns |
+| Default | core and benchmark SoC | 3,213 | 2,975 | 238 | 1,621 | 4 | 24 |  |  |
+| Compact | core | 2,644 | 2,485 | 159 | 1,276 | 4 | 0 | 105 MHz | +0.405 / +0.066 ns |
+| Compact | core and benchmark SoC | 2,704 | 2,545 | 159 | 1,411 | 4 | 24 |  |  |
+
+## 13. Tool versions
+
+| Round | Verilator | GCC | Scope | Result |
+| :--- | :--- | :--- | :--- | :--- |
+| Main | 5.036 | 14.2.0 (architecture tests: 15.2.0) | all other tests of this report | as listed |
+| Versions of the GitHub workflow | 5.020 | 13.2 | repository regression, default configuration, commit `8e7eb8a` | 4 / 4 scripts |
+
+## 14. Errors found and fixed
+
+| Error | Found or shown by | Fixed in |
+| :--- | :--- | :--- |
+| `C.LUI` to `x0`, a hint, was treated as undefined | architecture tests (version 2.7.4) | `3cb3eb7` |
+| `CKSUM` lost the carry out of bit 31; undefined codes had an effect; instructions lost at a halt | random programs; directed tests added | `7df2904` |
+| Eight of the eleven 16-bit codes of Zcb executed | random programs, `undef_rvc` | `1018c9a` |
+| `EBREAK` with a register field halted debug builds | random programs, `undef_ebreak` | `1018c9a` |
+
+## 15. Reproducing the results
 
 ```bash
-./run_tests.sh
+./run_tests.sh                                  # repository regression
+tests/compact.sh                                # the same on the compact configuration
+fpga/arty_bench/bench.sh -f 105                 # CoreMark: build, program, run (Vivado, board)
+fpga/arty_bench/bench.sh -f 105 -c              # the same for the compact configuration
+fpga/arty_bench/bench.sh -b dhrystone -f 105    # Dhrystone
 ```
-The architecture tests, `riscv-tests` and `riscv-formal` come from their own repositories at the commits named above. [fpga/arty_bench/](fpga/arty_bench/) reproduces the board scores.
+
+Architecture tests: [verif/README.md](verif/README.md). `riscv-tests` and `riscv-formal` come from their own repositories at the commits named above; the `riscv-formal` harness is in the 5-SIPP-ESR repository, `verif/formal`.
+
+The packet benchmark: `fpga/arty_bench/sw/build.sh accel -o accel.mem`, then `fpga/arty_bench/sim.sh accel.mem`.

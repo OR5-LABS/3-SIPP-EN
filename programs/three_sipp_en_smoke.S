@@ -1,7 +1,6 @@
-# three_sipp_en_smoke.S — functional self-check for the DISTINCT 3-SIPP-EN packet-plane core.
+# three_sipp_en_smoke.S — functional self-check for the 3-SIPP-EN core.
 #
-# 3-SIPP-EN is a from-scratch 3-stage RV32IM pipeline (NOT three_sipp_esr_core) whose
-# EXECUTE datapath natively runs two custom-0 (0x0B) packet instructions:
+# Packet instructions (custom-0, 0x0B) checked here, besides the MATCH and LPM tables below:
 #
 #   PEXT  rd, rs1, rs2   (funct3=0, funct7=width-1)
 #         big-endian header byte-field extract: pull `width` bytes (1..4)

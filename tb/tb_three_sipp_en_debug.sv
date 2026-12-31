@@ -1,13 +1,13 @@
 // ============================================================================
 // tb_three_sipp_en_debug.sv — self-checking RISC-V Debug-Module testbench for the
-// DISTINCT 3-stage 3-SIPP-EN packet-plane core.
+// 3-SIPP-EN core.
 //
-//   vvp sim/tb_three_sipp_en_debug +IMEM=programs/build/three_sipp_en_debug.hex
-//   vvp sim/tb_three_sipp_en_debug +IMEM=... +NEG=1     (negative control)
+//   sim/tb_three_sipp_en_debug +IMEM=programs/build/three_sipp_en_debug.hex
+//   sim/tb_three_sipp_en_debug +IMEM=... +NEG=1     (negative control)
 //
 // 3-SIPP-EN exposes a DIRECT external Debug-Module port (dbg_haltreq / dbg_resumereq
-// / dbg_halted + abstract-command GPR access), gated behind RISCV_DEBUG. Rather
-// than bit-bang a JTAG TAP (3-SIPP-EN has no TAP), this TB drives that port straight
+// / dbg_halted + abstract-command GPR access), gated behind RISCV_DEBUG. This TB
+// drives that port
 // and instantiates three_sipp_en_core with a tiny inline memory model (word-indexed IMEM
 // + DRAM), matching three_sipp_en_soc's addressing (IMEM @0, DRAM @0x8000_0000).
 //

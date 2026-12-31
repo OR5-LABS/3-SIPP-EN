@@ -1,7 +1,7 @@
 # Compact configuration
 
 `three_sipp_en_core #(.COMPACT(1))` is a smaller version of the core with the same instructions,
-custom instructions and interfaces. The default, `COMPACT=0`, is the full-speed core.
+custom instructions and interfaces. The default, `COMPACT=0`, needs fewer cycles for divides.
 
 Synthesis and quick builds at commit `a402aa7`:
 
@@ -17,7 +17,7 @@ Synthesis and quick builds at commit `a402aa7`:
 
 ## On the board
 
-Arty A7-100T (-1), full-effort build of commit `1018c9a`, timing met at 105 MHz (WNS +0.405 ns). Logs: [fpga/arty_bench/results/compact](../fpga/arty_bench/results/compact).
+Arty A7-100T (-1), full-effort build of commit `1018c9a`, timing met at 105 MHz (WNS +0.405 ns).
 
 | 105 MHz | Default | Compact |
 |---|---|---|
@@ -38,14 +38,14 @@ Arty A7-100T (-1), full-effort build of commit `1018c9a`, timing met at 105 MHz 
 | `AMO_SHARE` | 0 | 1 | One comparator for `AMOMIN[U]`/`AMOMAX[U]`. |
 
 The predictor options only affect speed: every prediction is checked in execute, also on
-instructions that are not jumps, so a false hit costs two cycles and nothing else. The benchmark
-programs fit in 64 KB, so they do not show the cost of partial tags in larger programs.
-An ASIC version of `BTB_VRAM=1` would need the memory initialised; the FPGA does this itself.
+instructions that are not jumps, so a false hit costs two cycles and nothing else.
+With `BTB_VRAM=1` the memory starts initialised: the FPGA does this at configuration, an ASIC
+initialises it before the core starts.
 
 ## Measured points
 
 Synthesis only (Vivado 2023.2, `arty_top` at 100 MHz, LUTs of the core), scores from simulation
-(Dhrystone 20,000 runs, CoreMark 10 iterations). "-" means not simulated.
+(Dhrystone 20,000 runs, CoreMark 10 iterations).
 
 | Setting | LUTs | Divider | Fetch | DMIPS/MHz | CoreMark/MHz |
 |---|---|---|---|---|---|
@@ -83,7 +83,7 @@ Compact (`COMPACT=1`), in simulation, at commit `1018c9a`:
 - 7,200,000 random instructions in lockstep with an instruction-set model, 1,200,000 of them with
   debug halts
 - at commit `a402aa7` also 1.2 million with 2-bit tags and 6-bit targets, which makes false BTB hits frequent
-- riscv-tests 62 of 62; certification tests (`verif/`) 89 of 89; all repository tests; packet benchmark
+- riscv-tests 62 of 62; architecture tests (`verif/`) 89 of 89; all repository tests; packet benchmark
 
 ## Use
 

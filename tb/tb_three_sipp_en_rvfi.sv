@@ -1,7 +1,7 @@
 // ============================================================================
-// tb_three_sipp_en_rvfi.sv — self-checking RVFI testbench for the DISTINCT 3-stage 3-SIPP-EN
-// packet-plane core.
-//   vvp sim/tb_three_sipp_en_rvfi +IMEM=programs/build/three_sipp_en_smoke.hex
+// tb_three_sipp_en_rvfi.sv — self-checking RVFI testbench for the 3-SIPP-EN
+// core.
+//   sim/tb_three_sipp_en_rvfi +IMEM=programs/build/three_sipp_en_smoke.hex
 //
 // 3-SIPP-EN retires ≤1 instruction/cycle (in-order W stage), so its single RVFI
 // channel is exact. This TB runs the real three_sipp_en_smoke program (RV32IM + the
