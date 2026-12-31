@@ -74,9 +74,7 @@ V is `BTB_VRAM=1`. LUT counts of `u_fetch` include logic that synthesis moved in
 
 ## Checks
 
-Default (`COMPACT=0`), at commit `a402aa7`: the synthesised netlist has the same registers, memories and ports as commit
-`56f707d`, each fed by the same logic (1,821 end points compared, 0 different; only generated wire
-names differ). 400,000 random instructions in lockstep and all repository tests pass.
+Default (`COMPACT=0`), at commit `a402aa7`: 400,000 random instructions in lockstep and all repository tests pass.
 
 Compact (`COMPACT=1`), in simulation, at commit `1018c9a`:
 

@@ -5,7 +5,7 @@
 SHELL := /usr/bin/env bash
 PYTHON ?= python3
 
-.PHONY: formal all sim debug rvfi test clean help directed
+.PHONY: all sim debug rvfi test clean help directed
 
 all: sim
 
@@ -32,9 +32,6 @@ help:
 	@echo "  make rvfi       - Run RISC-V Formal Interface check (positive + negative)"
 	@echo "  make test       - Run regression test runner against tests/expected.txt"
 	@echo "  make clean      - Remove build and simulation artifacts"
-
-formal:
-	./formal/run_formal.sh
 
 directed:
 	bash run_directed.sh

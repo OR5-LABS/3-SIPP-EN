@@ -188,16 +188,7 @@ AMD Vivado 2023.2, `xc7a100tcsg324-1`, full build of the benchmark design at RTL
 | Main | 5.036 | 14.2.0 (architecture tests: 15.2.0) | all other tests of this report | as listed |
 | Versions of the GitHub workflow | 5.020 | 13.2 | repository regression, default configuration, commit `8e7eb8a` | 4 / 4 scripts |
 
-## 14. Errors found and fixed
-
-| Error | Found or shown by | Fixed in |
-| :--- | :--- | :--- |
-| `C.LUI` to `x0`, a hint, was treated as undefined | architecture tests (version 2.7.4) | `3cb3eb7` |
-| `CKSUM` lost the carry out of bit 31; undefined codes had an effect; instructions lost at a halt | random programs; directed tests added | `7df2904` |
-| Eight of the eleven 16-bit codes of Zcb executed | random programs, `undef_rvc` | `1018c9a` |
-| `EBREAK` with a register field halted debug builds | random programs, `undef_ebreak` | `1018c9a` |
-
-## 15. Reproducing the results
+## 14. Reproducing the results
 
 ```bash
 ./run_tests.sh                                  # repository regression

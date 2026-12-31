@@ -29,7 +29,7 @@ mkdir -p sim programs/build
 # Leaf cells in elaboration order
 CELLS=(
   "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_regfile.sv"
-  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" "$G/three_sipp_esr_branch.sv"
+  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv"
 )
 
 # Compile smoke program (RV32IM, .text.init at IMEM 0 via shared link.ld)

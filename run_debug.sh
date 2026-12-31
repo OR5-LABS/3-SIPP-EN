@@ -23,7 +23,7 @@ mkdir -p sim programs/build
 
 CELLS=(
   "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_regfile.sv"
-  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv"
+  "$G/three_sipp_esr_immgen.sv"
   "$G/three_sipp_esr_rvc.sv"
 )
 
